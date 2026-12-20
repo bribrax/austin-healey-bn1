@@ -163,7 +163,7 @@ h3 { font-size: 28px; }
 .fiche { animation: monte .35s ease both; }
 
 /* Toast */
-.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--encre); color: var(--papier); padding: 12px 18px; border-radius: 999px; font-size: 14px; z-index: 50; animation: monte .3s ease both; }
+.toast { position: fixed; left: 0; right: 0; margin: 0 auto; bottom: 24px; background: var(--encre); color: var(--papier); padding: 12px 18px; border-radius: 999px; font-size: 14px; z-index: 50; animation: monte .3s ease both; }
 .toast--sort { opacity: 0; transition: opacity .5s; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -455,3 +455,16 @@ body:has(.barre-action:not([hidden])) .pied { padding-bottom: 90px; }
 .progression[hidden] { display: none; }
 .progression span { display: block; height: 100%; width: 0; background: var(--cognac); transition: width .3s; }
 @media (max-width: 720px) { .fenetre__pdf { height: 60vh; } }
+
+/* ---------- Confirmation de suppression + Annuler ---------- */
+.confirmer { width: min(420px, calc(100vw - 32px)); padding: 24px; }
+.confirmer h3 { margin: 0 0 8px; }
+.confirmer p { margin: 0 0 4px; color: var(--encre-douce); font-size: 14px; line-height: 1.5; }
+.confirmer .actions { margin-top: 18px; }
+.bouton.bouton--danger, .confirmer .bouton--danger { background: #8E2B1E; border-color: #8E2B1E; color: var(--blanc); }
+.bouton.bouton--danger:hover { background: #6F1F15; }
+.toast { display: flex; align-items: center; gap: 14px; width: max-content; max-width: calc(100vw - 32px); border-radius: 14px; }
+.toast__annuler { flex: none; }
+.toast__annuler { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: var(--cognac-clair);
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.toast__annuler:hover { color: var(--blanc); }

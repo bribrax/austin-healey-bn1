@@ -1,6 +1,6 @@
 // Archives : photos et PDF, rangés dans Firestore (pas besoin de Firebase Storage ni du forfait Blaze).
 // Les photos sont compressées dans le navigateur ; les PDF sont découpés en morceaux (voir db.js).
-import { echap, dateFr, toast } from "./util.js";
+import { echap, dateFr, toast, confirmerSuppression } from "./util.js";
 import { zoneDepot, deposer } from "./depot.js";
 
 export const TYPES = ["Historique", "Entretien", "Souvenir", "Administratif", "Presse"];
@@ -178,8 +178,16 @@ export async function vueArchives(vue, { db }) {
     }
     const s = fenDoc.querySelector("#btn-suppr-doc");
     if (s) s.onclick = async () => {
-      if (!confirm("Supprimer ce document des archives ?")) return;
-      try { await db.supprimerAvecFichier("archives", d.id, pdf ? pdf.parts : 0); fenDoc.close(); toast("Document supprimé"); vueArchives(vue, { db }); }
+      if (!(await confirmerSuppression(`« ${d.titre} »`))) return;
+      try {
+        const morceaux = pdf ? await db.lireMorceaux(d.id, pdf.parts) : [];
+        await db.supprimerAvecFichier("archives", d.id, pdf ? pdf.parts : 0);
+        fenDoc.close(); vueArchives(vue, { db });
+        toast(`« ${d.titre} » a été supprimé`, { annuler: async () => {
+          await db.restaurer("archives", d, morceaux);
+          toast("Document restauré"); vueArchives(vue, { db });
+        } });
+      }
       catch (e) { alert(db.messageErreur(e)); }
     };
   });

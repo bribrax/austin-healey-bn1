@@ -92,3 +92,14 @@ export async function supprimerAvecFichier(nom, id, parts = 0) {
   await Promise.all(Array.from({ length: parts }, (_, i) => deleteDoc(doc(db, "archives_fichiers", `${id}-${i}`))));
   await deleteDoc(doc(db, nom, id));
 }
+
+/* Annuler une suppression : on remet le document tel qu'il était, avec le même id */
+export async function restaurer(nom, { id, ...data }, morceaux = []) {
+  await setDoc(doc(db, nom, id), data);
+  await Promise.all(morceaux.map((m, i) => setDoc(doc(db, "archives_fichiers", `${id}-${i}`), { archive: id, i, data: m })));
+}
+
+export async function lireMorceaux(id, parts) {
+  const m = await Promise.all(Array.from({ length: parts }, (_, i) => getDoc(doc(db, "archives_fichiers", `${id}-${i}`))));
+  return m.map((x) => (x.exists() ? x.data().data : ""));
+}

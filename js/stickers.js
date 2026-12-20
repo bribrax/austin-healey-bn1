@@ -1,5 +1,5 @@
 // Mur des rallyes : un autocollant par événement (rallye, concours, sortie de club…).
-import { echap, dateFr, toast } from "./util.js";
+import { echap, dateFr, toast, confirmerSuppression } from "./util.js";
 import { compresser } from "./archives.js";
 import { zoneDepot } from "./depot.js";
 
@@ -101,8 +101,13 @@ export function lierMur(vue, { db, stickers, recharger }) {
     f.querySelector("#fermer-sticker").onclick = () => f.close();
     const s = f.querySelector("#suppr-sticker");
     if (s) s.onclick = async () => {
-      if (!confirm("Décoller cet autocollant ?")) return;
-      try { await db.supprimer("stickers", st.id); f.close(); toast("Autocollant décollé"); recharger(); }
+      if (!(await confirmerSuppression(`l'autocollant « ${st.nom} »`, { verbe: "Décoller" }))) return;
+      try {
+        await db.supprimer("stickers", st.id); f.close(); recharger();
+        toast(`« ${st.nom} » a été décollé`, { annuler: async () => {
+          await db.restaurer("stickers", st); toast("Autocollant recollé"); recharger();
+        } });
+      }
       catch (e) { alert(db.messageErreur(e)); }
     };
   });

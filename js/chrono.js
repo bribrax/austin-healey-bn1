@@ -1,5 +1,5 @@
 // Chronologie : repères fixes tirés du Parts List + événements ajoutés par les éditeurs.
-import { echap, dateFr, toast } from "./util.js";
+import { echap, dateFr, toast, confirmerSuppression } from "./util.js";
 
 const REPERES = [
   { date: "1953-05", titre: "Début de production des BN1", texte: "La série commence au châssis 138031 pour la conduite à gauche (BN.1L).", source: "Parts List, Vehicle Data", fixe: true },
@@ -59,8 +59,14 @@ export async function vueChronologie(vue, { db }) {
   };
 
   vue.querySelectorAll("[data-suppr]").forEach((b) => b.onclick = async () => {
-    if (!confirm("Supprimer cet événement ?")) return;
-    try { await db.supprimer("chronologie", b.dataset.suppr); toast("Événement supprimé"); vueChronologie(vue, { db }); }
+    const ev = evenements.find((x) => x.id === b.dataset.suppr);
+    if (!ev || !(await confirmerSuppression(`l'événement « ${ev.titre} »`))) return;
+    try {
+      await db.supprimer("chronologie", ev.id); vueChronologie(vue, { db });
+      toast(`« ${ev.titre} » a été supprimé`, { annuler: async () => {
+        await db.restaurer("chronologie", ev); toast("Événement restauré"); vueChronologie(vue, { db });
+      } });
+    }
     catch (e) { alert(db.messageErreur(e)); }
   });
 }
