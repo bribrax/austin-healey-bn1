@@ -69,3 +69,26 @@ export async function ajouter(nom, data) {
 }
 
 export const supprimer = (nom, id) => deleteDoc(doc(db, nom, id));
+
+/* Gros fichiers (PDF) : découpés en morceaux de ~750 Ko, un document Firestore chacun,
+   pour rester sous la limite de 1 Mo par document sans Firebase Storage. */
+const MORCEAU = 750000;
+export async function ajouterAvecFichier(nom, data, base64, progression = () => {}) {
+  const parts = Math.ceil(base64.length / MORCEAU);
+  const archive = await ajouter(nom, { ...data, fichier: { ...data.fichier, parts } });
+  for (let i = 0; i < parts; i++) {
+    await setDoc(doc(db, "archives_fichiers", `${archive.id}-${i}`), { archive: archive.id, i, data: base64.slice(i * MORCEAU, (i + 1) * MORCEAU) });
+    progression((i + 1) / parts);
+  }
+  return archive;
+}
+
+export async function lireFichier(id, parts) {
+  const morceaux = await Promise.all(Array.from({ length: parts }, (_, i) => getDoc(doc(db, "archives_fichiers", `${id}-${i}`))));
+  return morceaux.map((m) => (m.exists() ? m.data().data : "")).join("");
+}
+
+export async function supprimerAvecFichier(nom, id, parts = 0) {
+  await Promise.all(Array.from({ length: parts }, (_, i) => deleteDoc(doc(db, "archives_fichiers", `${id}-${i}`))));
+  await deleteDoc(doc(db, nom, id));
+}

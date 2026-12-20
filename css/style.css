@@ -395,7 +395,7 @@ body:has(.barre-action:not([hidden])) .pied { padding-bottom: 90px; }
 }
 
 /* ================= Mur des autocollants ================= */
-.section--mur { padding-top: 8px; }
+.section--mur { padding-bottom: 24px; }
 .mur { position: relative; margin-top: 28px; padding: 34px 26px; min-height: 260px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 26px 30px; border-radius: 10px;
   background: radial-gradient(circle at 20% 15%, rgba(255, 255, 255, .5), transparent 45%), repeating-linear-gradient(90deg, #C9C4BA 0 2px, #D3CEC4 2px 5px), #CFCAC0;
   box-shadow: inset 0 0 0 10px #B9B3A8, inset 0 0 50px rgba(0, 0, 0, .18), 0 18px 40px rgba(30, 28, 26, .14); }
@@ -424,3 +424,34 @@ body:has(.barre-action:not([hidden])) .pied { padding-bottom: 90px; }
 .palette input:focus-visible + span { outline-color: var(--cognac); }
 @media (max-width: 560px) { .sticker--plaque { width: 150px; } .sticker--rond, .sticker--photo { width: 110px; } .sticker--ecusson { width: 96px; } .mur { padding: 26px 12px; gap: 18px; } }
 @media (prefers-reduced-motion: reduce) { .sticker { animation: none; transition: none; } .barre-etat span { animation: none; } }
+
+/* ---------- Dépôt de fichiers (glisser-déposer) ---------- */
+.depot { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  padding: 18px 14px; margin-top: 6px; border: 1.5px dashed var(--chrome); border-radius: 12px; background: var(--papier);
+  color: var(--encre-douce); text-align: center; cursor: pointer; transition: border-color .2s, background .2s, transform .2s; }
+.depot:hover { border-color: var(--cognac); }
+.depot--survol { border-color: var(--cognac); background: var(--cognac-clair); transform: scale(1.01); }
+.depot--plein { border-style: solid; border-color: var(--cognac); }
+.depot__icone { font-size: 22px; color: var(--cognac); line-height: 1; }
+.depot__texte { font-size: 14px; }
+.depot__nom { font-size: 12px; color: var(--encre); word-break: break-all; }
+.depot__nom:empty { display: none; }
+.depot__input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+#zone-archives { position: relative; }
+.voile-depot { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(246, 241, 231, .88);
+  border: 3px dashed var(--cognac); pointer-events: none; animation: entree .2s ease both; }
+.voile-depot[hidden] { display: none; }
+.voile-depot span { font-family: "DM Serif Display", serif; font-size: clamp(22px, 4vw, 34px); color: var(--cognac); padding: 0 24px; text-align: center; }
+
+/* ---------- PDF dans les archives ---------- */
+.carte-archive__img { position: relative; }
+.pastille-pdf { position: absolute; top: 8px; left: 8px; padding: 3px 8px; border-radius: 999px; font-size: 11px;
+  background: var(--cognac); color: var(--blanc); box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+.fenetre__media { min-height: 0; background: var(--encre); display: flex; }
+.fenetre__pdf { width: 100%; height: 80vh; border: 0; background: #fff; }
+.carte-ajout small { display: block; font-size: 12px; color: var(--encre-douce); margin-top: 4px; font-weight: 400; }
+.actions--gauche { justify-content: flex-start; }
+.progression { height: 6px; border-radius: 999px; background: var(--creme); overflow: hidden; }
+.progression[hidden] { display: none; }
+.progression span { display: block; height: 100%; width: 0; background: var(--cognac); transition: width .3s; }
+@media (max-width: 720px) { .fenetre__pdf { height: 60vh; } }

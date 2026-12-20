@@ -1,6 +1,7 @@
 // Mur des rallyes : un autocollant par événement (rallye, concours, sortie de club…).
 import { echap, dateFr, toast } from "./util.js";
 import { compresser } from "./archives.js";
+import { zoneDepot } from "./depot.js";
 
 export const TYPES = ["Rallye", "Concours d'élégance", "Course de côte", "Sortie de club", "Salon", "Autre"];
 const FORMES = { plaque: "Plaque de rallye", rond: "Badge rond", ecusson: "Écusson" };
@@ -140,6 +141,7 @@ export function lierMur(vue, { db, stickers, recharger }) {
     const valeurs = () => { const d = new FormData(form); return { nom: (d.get("nom") || "Votre rallye").trim() || "Votre rallye", date: (d.get("date") || "").trim(), lieu: (d.get("lieu") || "").trim(), type: d.get("type"), forme: d.get("forme"), palette: Number(d.get("palette")), description: (d.get("description") || "").trim(), photo }; };
     const maj = () => { const v = valeurs(); apercu.className = `sticker-apercu sticker--${v.photo ? "photo" : v.forme}`; apercu.innerHTML = dessin(v, "apercu"); };
     form.oninput = maj; maj();
+    zoneDepot(form.fichier, "Glissez la photo ici ou cliquez pour choisir");
     form.fichier.onchange = async () => {
       const fi = form.fichier.files[0];
       if (!fi) { photo = null; return maj(); }

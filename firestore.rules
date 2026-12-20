@@ -25,6 +25,10 @@ service cloud.firestore {
       allow read: if true;
       allow write: if estEditeur();
     }
+    match /archives_fichiers/{id} {
+      allow read: if true;
+      allow write: if estEditeur();
+    }
     match /stickers/{id} {
       allow read: if true;
       allow write: if estEditeur();

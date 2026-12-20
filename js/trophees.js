@@ -68,6 +68,7 @@ export async function vueTrophees(vue, { db }) {
 
   vue.innerHTML = `
     ${DEFS}
+    ${murHTML(m.listeStickers, db && db.estConnecte())}
     <section class="section">
       <p class="surtitre apparait">Trophées</p>
       <h2 class="apparait" style="--i:1">La vitrine du carnet</h2>
@@ -94,8 +95,7 @@ export async function vueTrophees(vue, { db }) {
             <div class="etagere__planche" aria-hidden="true"></div>
           </div>`).join("")}
       </div>
-    </section>
-    ${murHTML(m.listeStickers, db && db.estConnecte())}`;
+    </section>`;
 
   lierMur(vue, { db, stickers: m.listeStickers, recharger: () => vueTrophees(vue, { db }) });
 
