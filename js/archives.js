@@ -5,7 +5,7 @@ import { echap, dateFr, toast } from "./util.js";
 export const TYPES = ["Historique", "Entretien", "Souvenir", "Administratif", "Presse"];
 
 // Réduit une photo à 1400 px max et la convertit en JPEG (~150 à 400 Ko)
-function compresser(fichier, max = 1400, qualite = 0.72) {
+export function compresser(fichier, max = 1400, qualite = 0.72) {
   return new Promise((ok, ko) => {
     const img = new Image();
     img.onload = () => {

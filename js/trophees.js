@@ -1,5 +1,6 @@
 // Salle des trophées : une bibliothèque en bois, des coupes qui se colorent quand on les gagne.
 import { echap, mouvementReduit } from "./util.js";
+import { murHTML, lierMur } from "./stickers.js";
 
 const TROPHEES = [
   // étagère 1 : la mécanique
@@ -13,7 +14,11 @@ const TROPHEES = [
   // étagère 3 : l'histoire et les planches
   { id: "historien", nom: "Historien", but: "Ajouter 5 événements à la chronologie", metal: "argent", mesure: "chrono", cible: 5 },
   { id: "embrayage", nom: "Embrayage complet", but: "Renseigner les 12 pièces de la planche AD", metal: "cognac", mesure: "plancheAD", cible: 12 },
-  { id: "biographe", nom: "Biographe", but: "Ajouter 15 événements à la chronologie", metal: "or", mesure: "chrono", cible: 15 }
+  { id: "biographe", nom: "Biographe", but: "Ajouter 15 événements à la chronologie", metal: "or", mesure: "chrono", cible: 15 },
+  // étagère 4 : la route
+  { id: "rallye", nom: "Premier rallye", but: "Coller un premier autocollant", metal: "bronze", mesure: "stickers", cible: 1 },
+  { id: "routes", nom: "Habitué des routes", but: "Coller 5 autocollants", metal: "argent", mesure: "stickers", cible: 5 },
+  { id: "carnet", nom: "Carnet d'atelier", but: "Noter 10 interventions au journal", metal: "or", mesure: "journal", cible: 10 }
 ];
 
 const coupe = (metal) => `
@@ -39,10 +44,13 @@ const DEFS = `
   </svg>`;
 
 async function mesures(db) {
-  const m = { pieces: 0, plancheAD: 0, archives: 0, chrono: 0 };
+  const m = { pieces: 0, plancheAD: 0, archives: 0, chrono: 0, stickers: 0, journal: 0, listeStickers: [] };
   if (!db) return m;
   const sur = async (nom) => { try { return await db.lister(nom); } catch { return []; } };
-  const [pieces, archives, chrono] = await Promise.all([sur("pieces"), sur("archives"), sur("chronologie")]);
+  const [pieces, archives, chrono, stickers] = await Promise.all([sur("pieces"), sur("archives"), sur("chronologie"), sur("stickers")]);
+  m.listeStickers = stickers;
+  m.stickers = stickers.length;
+  m.journal = new Set(pieces.flatMap((p) => (p.historique || []).map((h) => h.quand))).size;
   const renseignees = pieces.filter((p) => p.etat);
   m.pieces = renseignees.length;
   m.plancheAD = renseignees.filter((p) => p.id.startsWith("AD-")).length;
@@ -55,7 +63,7 @@ export async function vueTrophees(vue, { db }) {
   const m = await mesures(db);
   const liste = TROPHEES.map((t) => ({ ...t, val: Math.min(m[t.mesure], t.cible), gagne: m[t.mesure] >= t.cible }));
   const gagnes = liste.filter((t) => t.gagne).length;
-  const etageres = [liste.slice(0, 3), liste.slice(3, 6), liste.slice(6, 9)];
+  const etageres = [liste.slice(0, 3), liste.slice(3, 6), liste.slice(6, 9), liste.slice(9, 12)];
   const livres = ["#9C4F26", "#5A3820", "#EDE5D5", "#1E1C1A", "#7A6A55"];
 
   vue.innerHTML = `
@@ -86,7 +94,10 @@ export async function vueTrophees(vue, { db }) {
             <div class="etagere__planche" aria-hidden="true"></div>
           </div>`).join("")}
       </div>
-    </section>`;
+    </section>
+    ${murHTML(m.listeStickers, db && db.estConnecte())}`;
+
+  lierMur(vue, { db, stickers: m.listeStickers, recharger: () => vueTrophees(vue, { db }) });
 
   // Les coupes gagnées démarrent grises puis se colorent, une par une
   const gagnees = [...vue.querySelectorAll(".trophee--gagne")];

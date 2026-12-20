@@ -6,6 +6,7 @@ import { echap, dateFr, quandFr, mouvementReduit, toast } from "./util.js";
 import { vueChronologie } from "./chrono.js";
 import { vueArchives } from "./archives.js";
 import { vueTrophees } from "./trophees.js";
+import { vueAtelier, bilan, barre } from "./atelier.js";
 
 const vue = document.getElementById("vue");
 const compte = document.getElementById("compte");
@@ -71,9 +72,10 @@ function vueAccueil() {
       <nav class="grille-zones" aria-label="Parties de la voiture">
         ${zones.map((z) => {
           const ss = sections.filter((s) => s.zone === z.id);
+          const b = bilan(ss.flatMap((s) => s.pieces), etats);
           return `<a class="carte-zone apparait" style="--i:${z.n + 2}" href="#/zone/${z.id}">
             <span class="num">${z.n}</span>
-            <span>${echap(z.nom)}<small>${ss.length} section${ss.length > 1 ? "s" : ""} · ${ss.reduce((t, s) => t + s.pieces.length, 0)} pièces</small></span>
+            <span class="carte-zone__texte">${echap(z.nom)}<small>${ss.length} section${ss.length > 1 ? "s" : ""} · ${b.renseignees ? `${b.pct} % renseigné` : `${ss.reduce((t, s) => t + s.pieces.length, 0)} pièces`}</small>${b.renseignees ? barre(b, { fine: true }) : ""}</span>
           </a>`;
         }).join("")}
       </nav>
@@ -460,20 +462,21 @@ function vuePlanche(code, n) {
 /* ---------- Routeur ---------- */
 
 function majNav(type) {
-  const actif = { chronologie: "chronologie", archives: "archives", trophees: "trophees" }[type] || "explorer";
+  const actif = { atelier: "atelier", chronologie: "chronologie", archives: "archives", trophees: "trophees" }[type] || "explorer";
   document.querySelectorAll(".nav a").forEach((a) => a.toggleAttribute("aria-current", a.dataset.nav === actif));
 }
 
 async function rendre() {
   const [, type, id, no] = (location.hash || "#/").split("/");
   majNav(type);
-  if (["zone", "section", "planche"].includes(type)) await chargerEtats();
+  if (["", undefined, "zone", "section", "planche", "atelier"].includes(type)) await chargerEtats();
   if (type === "zone") vueZone(id);
   else if (type === "section") vueSection(id);
   else if (type === "planche") vuePlanche(id, no);
   else if (type === "chronologie") await vueChronologie(vue, { db });
   else if (type === "archives") await vueArchives(vue, { db });
   else if (type === "trophees") await vueTrophees(vue, { db });
+  else if (type === "atelier") vueAtelier(vue, { sections, zones, etats, connecte: db && db.estConnecte() });
   else vueAccueil();
 }
 
