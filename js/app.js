@@ -1,6 +1,11 @@
 // Navigation à 3 niveaux : voiture → zone → planche.
 // Routes : #/  ·  #/zone/<id>  ·  #/planche/<id>[/<no>]
 
+import { echap, dateFr, quandFr, mouvementReduit, toast } from "./util.js";
+import { vueChronologie } from "./chrono.js";
+import { vueArchives } from "./archives.js";
+import { vueTrophees } from "./trophees.js";
+
 const vue = document.getElementById("vue");
 const compte = document.getElementById("compte");
 
@@ -10,10 +15,6 @@ const planches = {};
 const cachePieces = {}; // "AD-1" -> données Firestore
 
 const ETATS = ["À vérifier", "D'origine", "Restaurée", "Remplacée", "Manquante"];
-
-const echap = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const dateFr = (iso) => iso ? iso.split("-").reverse().join(".") : "";
-const quandFr = (iso) => new Date(iso).toLocaleString("fr-CH", { dateStyle: "short", timeStyle: "short" });
 
 async function chargerJSON(url) {
   const r = await fetch(url);
@@ -44,20 +45,20 @@ function afficherCompte(u) {
 function vueAccueil() {
   vue.innerHTML = `
     <section class="accueil">
-      <div class="accueil__intro">
+      <div class="accueil__intro apparait">
         <p class="surtitre">Carnet d'archives</p>
         <h1>Austin-Healey 100</h1>
         <p class="chapo">Série BN1, châssis L152 152, conduite à gauche. Choisissez une partie de la voiture pour descendre jusqu'aux pièces.</p>
       </div>
-      <div class="planche" data-ref="VUE GÉNÉRALE">
+      <div class="planche apparait" style="--i:2" data-ref="VUE GÉNÉRALE">
         <div class="planche__zone" style="aspect-ratio: 1889 / 833">
           <img src="img/voiture.png" alt="Illustration de l'Austin-Healey 100">
-          ${zones.map((z) => `<a class="pastille" href="#/zone/${z.id}" style="left:${z.x}%;top:${z.y}%;display:inline-flex;align-items:center;justify-content:center;text-decoration:none" aria-label="${echap(z.nom)}">${z.n}</a>`).join("")}
+          ${zones.map((z, i) => `<a class="pastille pastille--pulse" href="#/zone/${z.id}" style="left:${z.x}%;top:${z.y}%;--i:${i}" aria-label="${echap(z.nom)}"><span>${z.n}</span><span class="pastille__bulle">${echap(z.nom)}</span></a>`).join("")}
         </div>
       </div>
       <nav class="grille-zones" aria-label="Parties de la voiture">
         ${zones.map((z) => `
-          <a class="carte-zone" href="#/zone/${z.id}">
+          <a class="carte-zone apparait" style="--i:${z.n + 2}" href="#/zone/${z.id}">
             <span class="num">${z.n}</span>
             <span>${echap(z.nom)}<small>${z.sous.length} sous-sections</small></span>
           </a>`).join("")}
@@ -80,15 +81,15 @@ function vueZone(id) {
   vue.innerHTML = `
     ${ariane([{ nom: "La voiture", href: "#/" }, { nom: z.nom }])}
     <section class="section">
-      <p class="surtitre">Zone ${z.n}</p>
-      <h2>${echap(z.nom)}</h2>
-      <p class="chapo">${echap(z.desc)}</p>
+      <p class="surtitre apparait">Zone ${z.n}</p>
+      <h2 class="apparait" style="--i:1">${echap(z.nom)}</h2>
+      <p class="chapo apparait" style="--i:2">${echap(z.desc)}</p>
       <div class="grille-sous">
-        ${z.sous.map((s) => s.id ? `
-          <a class="carte-sous carte-sous--ok" href="#/planche/${s.id}">
+        ${z.sous.map((s, i) => s.id ? `
+          <a class="carte-sous carte-sous--ok apparait" style="--i:${i + 3}" href="#/planche/${s.id}">
             <span class="mono">${echap(s.planche)}</span><strong>${echap(s.nom)}</strong><em>Ouvrir la vue éclatée →</em>
           </a>` : `
-          <div class="carte-sous carte-sous--bientot">
+          <div class="carte-sous carte-sous--bientot apparait" style="--i:${i + 3}">
             <span class="mono">${echap(s.planche)}</span><strong>${echap(s.nom)}</strong><em>À venir</em>
           </div>`).join("")}
       </div>
@@ -165,7 +166,7 @@ function remplirFiche(p, x) {
   const cle = `${p.id}-${x.no}`;
   const d = cachePieces[cle] || {};
   const hist = [...(d.historique || [])].sort((a, b) => b.quand.localeCompare(a.quand));
-  const editable = db && db.peutModifier();
+  const editable = db && db.estConnecte();
   fiche.dataset.no = x.no;
 
   fiche.innerHTML = `
@@ -188,7 +189,7 @@ function remplirFiche(p, x) {
         <label>Date de l'intervention <input type="date" name="date" value="${echap(d.date || "")}"></label>
         <label>Note <textarea name="note" rows="3" placeholder="Ex. : disque changé, garnitures neuves, garage…">${echap(d.note || "")}</textarea></label>
         <button class="bouton bouton--plein" type="submit">Enregistrer la modification</button>
-      </form>` : `<p class="info">${db ? "Connectez-vous avec un compte autorisé pour modifier cette fiche." : "Mode lecture : la connexion n'est pas disponible."}</p>`}
+      </form>` : `<p class="info">${db ? "Connectez-vous pour modifier cette fiche." : "Mode lecture : la connexion n'est pas disponible."}</p>`}
     <div class="historique">
       <strong>Historique</strong>
       ${hist.length ? hist.map((h) => `
@@ -209,10 +210,11 @@ function remplirFiche(p, x) {
       const entree = await db.enregistrerPiece(cle, valeurs);
       cachePieces[cle] = { ...d, ...valeurs, historique: [...(d.historique || []), entree] };
       remplirFiche(p, x);
+      toast("Fiche enregistrée");
       const ligne = vue.querySelector(`.ligne-piece[data-no="${x.no}"] span:nth-child(2)`);
       if (ligne && !ligne.querySelector(".etat-pastille")) ligne.insertAdjacentHTML("beforeend", `<span class="etat-pastille" title="Renseignée"></span>`);
     } catch (err) {
-      alert("Enregistrement impossible : " + err.message);
+      alert(db.messageErreur(err));
       bouton.disabled = false; bouton.textContent = "Enregistrer la modification";
     }
   };
@@ -220,12 +222,26 @@ function remplirFiche(p, x) {
 
 /* ---------- Routeur ---------- */
 
-function router() {
+function majNav(type) {
+  const actif = { "": "explorer", zone: "explorer", planche: "explorer", chronologie: "chronologie", archives: "archives", trophees: "trophees" }[type || ""];
+  document.querySelectorAll(".nav a").forEach((a) => a.toggleAttribute("aria-current", a.dataset.nav === actif));
+}
+
+async function rendre() {
   const [, type, id, no] = (location.hash || "#/").split("/");
+  majNav(type);
   if (type === "zone") vueZone(id);
-  else if (type === "planche") vuePlanche(id, no);
+  else if (type === "planche") await vuePlanche(id, no);
+  else if (type === "chronologie") await vueChronologie(vue, { db });
+  else if (type === "archives") await vueArchives(vue, { db });
+  else if (type === "trophees") await vueTrophees(vue, { db });
   else vueAccueil();
-  if (type) window.scrollTo(0, 0);
+}
+
+function router() {
+  const changer = async () => { await rendre(); window.scrollTo(0, 0); };
+  if (document.startViewTransition && !mouvementReduit()) document.startViewTransition(changer);
+  else changer();
 }
 
 async function demarrer() {
@@ -234,9 +250,10 @@ async function demarrer() {
     db = await import("./db.js");
     db.surConnexion((u) => {
       afficherCompte(u);
-      const fiche = document.getElementById("fiche");
       const [, type, id] = (location.hash || "").split("/");
+      const fiche = document.getElementById("fiche");
       if (fiche && type === "planche" && planches[id]) remplirFiche(planches[id], planches[id].pieces.find((x) => x.no === Number(fiche.dataset.no)));
+      else if (["chronologie", "archives", "trophees"].includes(type)) rendre();
     });
   } catch (e) {
     console.warn("Firebase indisponible, mode lecture.", e);

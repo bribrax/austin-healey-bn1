@@ -1,0 +1,66 @@
+// Chronologie : repères fixes tirés du Parts List + événements ajoutés par les éditeurs.
+import { echap, dateFr, toast } from "./util.js";
+
+const REPERES = [
+  { date: "1953-05", titre: "Début de production des BN1", texte: "La série commence au châssis 138031 pour la conduite à gauche (BN.1L).", source: "Parts List, Vehicle Data", fixe: true },
+  { date: "1955-08", titre: "Les BN2 prennent le relais", texte: "Fin de la série BN1 : les BN2 démarrent au numéro 228047.", source: "Parts List, Vehicle Data", fixe: true }
+];
+
+export async function vueChronologie(vue, { db }) {
+  let evenements = [];
+  if (db) { try { evenements = await db.lister("chronologie"); } catch { /* lecture impossible : on affiche les repères */ } }
+
+  const tous = [...REPERES, ...evenements].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const connecte = db && db.estConnecte();
+
+  vue.innerHTML = `
+    <section class="section">
+      <p class="surtitre apparait">Chronologie</p>
+      <h2 class="apparait" style="--i:1">Sa vie, depuis l'usine</h2>
+      <p class="chapo apparait" style="--i:2">Châssis 152152 : une BN1L sortie entre les deux repères ci-dessous. Chaque date retrouvée vient s'ajouter à la ligne du temps.</p>
+
+      <ol class="frise">
+        ${tous.map((e, i) => `
+          <li class="frise__item apparait ${e.fixe ? "frise__item--repere" : ""}" style="--i:${i + 3}">
+            <span class="frise__date mono">${echap(dateFr(e.date))}</span>
+            <div class="frise__carte">
+              <strong>${echap(e.titre)}</strong>
+              ${e.texte ? `<p>${echap(e.texte)}</p>` : ""}
+              <span class="frise__meta mono">${e.fixe ? "Repère · " + echap(e.source) : "Ajouté par " + echap(e.par || "—")}</span>
+              ${!e.fixe && connecte ? `<button class="lien-discret" data-suppr="${e.id}">Supprimer</button>` : ""}
+            </div>
+          </li>`).join("")}
+      </ol>
+
+      ${connecte ? `
+        <form class="formulaire carte-form apparait" id="form-chrono" style="--i:${tous.length + 3}">
+          <strong>Ajouter un événement</strong>
+          <div class="deux-col">
+            <label>Date (année, mois ou jour)
+              <input name="date" required placeholder="1954, 1954-06 ou 1954-06-12" pattern="\\d{4}(-\\d{2}(-\\d{2})?)?">
+            </label>
+            <label>Titre <input name="titre" required maxlength="80" placeholder="Ex. : livrée à Genève"></label>
+          </div>
+          <label>Détails <textarea name="texte" rows="3" maxlength="600" placeholder="Qui, où, comment…"></textarea></label>
+          <button class="bouton bouton--plein" type="submit">Ajouter à la chronologie</button>
+        </form>` : `<p class="info apparait">Connectez-vous pour ajouter des événements.</p>`}
+    </section>`;
+
+  const form = vue.querySelector("#form-chrono");
+  if (form) form.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const f = new FormData(form);
+    const bouton = form.querySelector("button"); bouton.disabled = true;
+    try {
+      await db.ajouter("chronologie", { date: f.get("date").trim(), titre: f.get("titre").trim(), texte: (f.get("texte") || "").trim() });
+      toast("Événement ajouté");
+      vueChronologie(vue, { db });
+    } catch (e) { alert(db.messageErreur(e)); bouton.disabled = false; }
+  };
+
+  vue.querySelectorAll("[data-suppr]").forEach((b) => b.onclick = async () => {
+    if (!confirm("Supprimer cet événement ?")) return;
+    try { await db.supprimer("chronologie", b.dataset.suppr); toast("Événement supprimé"); vueChronologie(vue, { db }); }
+    catch (e) { alert(db.messageErreur(e)); }
+  });
+}
