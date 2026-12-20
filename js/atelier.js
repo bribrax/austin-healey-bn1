@@ -8,7 +8,7 @@ export const COULEURS = {
   "À vérifier": "#B9B3A8",
   "Manquante": "#1E1C1A"
 };
-const ORDRE = ["D'origine", "Restaurée", "Remplacée", "À vérifier", "Manquante"];
+export const ORDRE = ["D'origine", "Restaurée", "Remplacée", "À vérifier", "Manquante"];
 
 // Compte les états d'une liste de pièces (les pièces BN2 ne comptent pas)
 export function bilan(pieces, etats) {
@@ -34,7 +34,7 @@ const legende = (b) => `<ul class="legende">${ORDRE.map((e) => `
   <li><span class="legende__pastille" style="background:${COULEURS[e]}"></span>${echap(e)} <b class="mono">${b.c[e]}</b></li>`).join("")}</ul>`;
 
 // Regroupe les entrées d'historique : une modification groupée = une seule ligne du journal
-function journal(sections, etats) {
+export function journal(sections, etats) {
   const nomDe = {};
   sections.forEach((s) => s.pieces.forEach((p) => { nomDe[p.id] = { nom: p.desc, section: s }; }));
   const parCle = new Map();
@@ -67,6 +67,8 @@ export function vueAtelier(vue, { sections, zones, etats, connecte }) {
           ${legende(g)}
         </div>
       </div>
+
+      <p class="apparait" style="--i:4"><a class="bouton" href="#/carnet">Exporter le carnet en PDF</a></p>
 
       <h3 class="titre-bloc apparait" style="--i:4">Par zone</h3>
       <div class="grille-bilan">

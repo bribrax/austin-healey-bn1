@@ -2,7 +2,7 @@
 import { echap, mouvementReduit } from "./util.js";
 import { murHTML, lierMur } from "./stickers.js";
 
-const TROPHEES = [
+export const TROPHEES = [
   // étagère 1 : la mécanique
   { id: "cle", nom: "Premier coup de clé", but: "Renseigner une première pièce", metal: "bronze", mesure: "pieces", cible: 1 },
   { id: "mecano", nom: "Mécano", but: "Renseigner 10 pièces", metal: "argent", mesure: "pieces", cible: 10 },
@@ -43,7 +43,7 @@ const DEFS = `
     </defs>
   </svg>`;
 
-async function mesures(db) {
+export async function mesures(db) {
   const m = { pieces: 0, plancheAD: 0, archives: 0, chrono: 0, stickers: 0, journal: 0, listeStickers: [] };
   if (!db) return m;
   const sur = async (nom) => { try { return await db.lister(nom); } catch { return []; } };

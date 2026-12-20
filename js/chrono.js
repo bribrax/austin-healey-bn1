@@ -1,7 +1,7 @@
 // Chronologie : repères fixes tirés du Parts List + événements ajoutés par les éditeurs.
 import { echap, dateFr, toast, confirmerSuppression } from "./util.js";
 
-const REPERES = [
+export const REPERES = [
   { date: "1953-05", titre: "Début de production des BN1", texte: "La série commence au châssis 138031 pour la conduite à gauche (BN.1L).", source: "Parts List, Vehicle Data", fixe: true },
   { date: "1955-08", titre: "Les BN2 prennent le relais", texte: "Fin de la série BN1 : les BN2 démarrent au numéro 228047.", source: "Parts List, Vehicle Data", fixe: true }
 ];

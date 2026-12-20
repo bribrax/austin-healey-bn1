@@ -7,6 +7,7 @@ import { vueChronologie } from "./chrono.js";
 import { vueArchives } from "./archives.js";
 import { vueTrophees } from "./trophees.js";
 import { vueAtelier, bilan, barre } from "./atelier.js";
+import { vueCarnet } from "./carnet.js";
 
 const vue = document.getElementById("vue");
 const compte = document.getElementById("compte");
@@ -462,20 +463,21 @@ function vuePlanche(code, n) {
 /* ---------- Routeur ---------- */
 
 function majNav(type) {
-  const actif = { atelier: "atelier", chronologie: "chronologie", archives: "archives", trophees: "trophees" }[type] || "explorer";
+  const actif = { carnet: "atelier", atelier: "atelier", chronologie: "chronologie", archives: "archives", trophees: "trophees" }[type] || "explorer";
   document.querySelectorAll(".nav a").forEach((a) => a.toggleAttribute("aria-current", a.dataset.nav === actif));
 }
 
 async function rendre() {
   const [, type, id, no] = (location.hash || "#/").split("/");
   majNav(type);
-  if (["", undefined, "zone", "section", "planche", "atelier"].includes(type)) await chargerEtats();
+  if (["", undefined, "zone", "section", "planche", "atelier", "carnet"].includes(type)) await chargerEtats();
   if (type === "zone") vueZone(id);
   else if (type === "section") vueSection(id);
   else if (type === "planche") vuePlanche(id, no);
   else if (type === "chronologie") await vueChronologie(vue, { db });
   else if (type === "archives") await vueArchives(vue, { db });
   else if (type === "trophees") await vueTrophees(vue, { db });
+  else if (type === "carnet") await vueCarnet(vue, { db, sections, zones, etats });
   else if (type === "atelier") vueAtelier(vue, { sections, zones, etats, connecte: db && db.estConnecte() });
   else vueAccueil();
 }
@@ -498,7 +500,7 @@ async function demarrer() {
     db.surConnexion((u) => {
       afficherCompte(u);
       const [, type] = (location.hash || "").split("/");
-      if (["planche", "chronologie", "archives", "trophees"].includes(type)) rendre();
+      if (["planche", "chronologie", "archives", "trophees", "carnet"].includes(type)) rendre();
     });
   } catch (e) {
     console.warn("Firebase indisponible, mode lecture.", e);
