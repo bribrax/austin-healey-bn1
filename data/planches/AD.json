@@ -1,0 +1,23 @@
+{
+  "id": "AD",
+  "titre": "Embrayage",
+  "zone": "transmission",
+  "source": "Parts List Austin-Healey 100, publication 1050 (éd. 1956), section Clutch, planche AD",
+  "gamme": "BN1, châssis C.138031 à C.E.228046",
+  "image": "img/planches/AD.png",
+  "ratio": "1830 / 870",
+  "pieces": [
+    { "no": 1,  "nom": "Disque avec garnitures", "ref": "7H 3130", "qte": "1", "x": 81.4, "y": 3.1, "desc": "Disque d’embrayage garni. Le Parts List indique de commander la référence de remplacement 7H 3225. Existe en échange standard (7H 3130R)." },
+    { "no": 2,  "nom": "Plateau de pression", "ref": "7H 3072", "qte": "1", "x": 78.7, "y": 3.1, "desc": "Plateau qui serre le disque contre le volant moteur." },
+    { "no": 3,  "nom": "Ressorts de poussée, jaunes", "ref": "7H 3082", "qte": "9", "x": 47.0, "y": 89.7, "desc": "Les neuf ressorts qui appuient sur le plateau de pression." },
+    { "no": 4,  "nom": "Leviers de débrayage", "ref": "7H 3196", "qte": "3", "x": 69.1, "y": 3.1, "desc": "Leviers qui écartent le plateau quand on appuie sur la pédale." },
+    { "no": 5,  "nom": "Plaque des leviers", "ref": "7H 3042", "qte": "1", "x": 49.4, "y": 89.7, "desc": "Plaque sur laquelle appuie la butée pour actionner les leviers." },
+    { "no": 6,  "nom": "Fils de retenue", "ref": "7H 3001", "qte": "3", "x": 65.8, "y": 3.1, "desc": "Fils qui maintiennent les leviers en place." },
+    { "no": 7,  "nom": "Biellettes", "ref": "7H 3069", "qte": "3", "x": 75.5, "y": 3.1, "desc": "Biellettes entre leviers et plateau de pression." },
+    { "no": 8,  "nom": "Axes", "ref": "7H 3067", "qte": "3", "x": 62.5, "y": 3.1, "desc": "Axes d’articulation des leviers." },
+    { "no": 9,  "nom": "Boulons à œil (UNF) et écrous", "ref": "7H 3195 / 7H 3193", "qte": "3 + 3", "x": 59.5, "y": 3.1, "desc": "Boulons à œil filetage UNF, livrés avec leurs écrous." },
+    { "no": 10, "nom": "Ressorts anti-cliquetis", "ref": "7H 3171", "qte": "3", "x": 72.3, "y": 3.1, "desc": "Petits ressorts qui empêchent les leviers de vibrer." },
+    { "no": 11, "nom": "Butée et cuvette", "ref": "7H 3141", "qte": "1", "x": 27.3, "y": 14.9, "desc": "Butée de débrayage avec sa cuvette, référence propre à la BN1. Existe en échange standard (7H 3141R)." },
+    { "no": 12, "nom": "Agrafes de butée", "ref": "7H 3048", "qte": "2", "x": 24.5, "y": 14.9, "desc": "Agrafes qui retiennent la butée sur la fourchette." }
+  ]
+}

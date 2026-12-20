@@ -1,0 +1,84 @@
+[
+  {
+    "id": "moteur", "n": 1, "nom": "Moteur", "x": 65.6, "y": 28.8,
+    "desc": "Sections Engine et Radiator du Parts List.",
+    "sous": [
+      { "nom": "Bloc et vilebrequin", "planche": "Planches A, AA" },
+      { "nom": "Culasse et soupapes", "planche": "Planche AB" },
+      { "nom": "Carburateurs et pompe", "planche": "Schéma ajouté" },
+      { "nom": "Filtre à huile", "planche": "Planche AF" },
+      { "nom": "Radiateur", "planche": "Section 14" }
+    ]
+  },
+  {
+    "id": "carrosserie", "n": 2, "nom": "Carrosserie", "x": 49.8, "y": 18.0,
+    "desc": "Body Shell, Bonnet, Windscreen, Boot, Hood, Doors, Mouldings, Bumpers.",
+    "sous": [
+      { "nom": "Caisse", "planche": "Section 17" },
+      { "nom": "Capot", "planche": "Section 18" },
+      { "nom": "Pare-brise", "planche": "Section 19" },
+      { "nom": "Coffre", "planche": "Section 20" },
+      { "nom": "Capote", "planche": "Section 21" },
+      { "nom": "Portes", "planche": "Section 22" },
+      { "nom": "Pare-chocs", "planche": "Section 29" }
+    ]
+  },
+  {
+    "id": "electricite", "n": 3, "nom": "Électricité", "x": 94.8, "y": 43.2,
+    "desc": "Section Electrical : dynamo, démarreur, phares, instruments.",
+    "sous": [
+      { "nom": "Dynamo, démarreur, allumage", "planche": "Schéma ajouté" },
+      { "nom": "Phares et feux", "planche": "Schéma ajouté" },
+      { "nom": "Instruments et faisceau", "planche": "Schéma ajouté" }
+    ]
+  },
+  {
+    "id": "arriere", "n": 4, "nom": "Train arrière", "x": 13.2, "y": 57.6,
+    "desc": "Sections Rear Axle and Brakes, Rear Suspension.",
+    "sous": [
+      { "nom": "Pont arrière et freins", "planche": "Planches DC, DD" },
+      { "nom": "Suspension arrière", "planche": "Section 10" }
+    ]
+  },
+  {
+    "id": "chassis", "n": 5, "nom": "Châssis et commandes", "x": 34.9, "y": 69.6,
+    "desc": "Sections Chassis Frame, Controls, Petrol Tank, Road Wheels, Tools.",
+    "sous": [
+      { "nom": "Châssis", "planche": "Section 11" },
+      { "nom": "Pédales et commandes", "planche": "Planches DF, DG" },
+      { "nom": "Réservoir", "planche": "Section 13" },
+      { "nom": "Roues", "planche": "Section 15" },
+      { "nom": "Outillage de bord", "planche": "Section 16" }
+    ]
+  },
+  {
+    "id": "avant", "n": 6, "nom": "Train avant", "x": 59.8, "y": 66.0,
+    "desc": "Sections Steering, Front Suspension and Brakes, Brake Pipes.",
+    "sous": [
+      { "nom": "Direction", "planche": "Planches E, EB" },
+      { "nom": "Suspension et freins avant", "planche": "Planches F, FB" },
+      { "nom": "Canalisations de frein", "planche": "Section 9" }
+    ]
+  },
+  {
+    "id": "transmission", "n": 7, "nom": "Transmission", "x": 40.2, "y": 50.4,
+    "desc": "Sections Clutch, Gearbox and Overdrive, Propeller Shaft.",
+    "sous": [
+      { "nom": "Embrayage", "planche": "Planche AD", "id": "AD" },
+      { "nom": "Boîte de vitesses", "planche": "Planches B, BA" },
+      { "nom": "Overdrive", "planche": "Planches C, CA, CB, CC" },
+      { "nom": "Arbre de transmission", "planche": "Planche D" }
+    ]
+  },
+  {
+    "id": "interieur", "n": 8, "nom": "Intérieur", "x": 27.0, "y": 29.3,
+    "desc": "Casings, Floor Fittings, Seats, Heater, Body Equipment.",
+    "sous": [
+      { "nom": "Garnitures", "planche": "Section 23" },
+      { "nom": "Plancher et moquettes", "planche": "Section 25" },
+      { "nom": "Sièges", "planche": "Section 26" },
+      { "nom": "Chauffage", "planche": "Section 27" },
+      { "nom": "Équipements", "planche": "Section 28" }
+    ]
+  }
+]

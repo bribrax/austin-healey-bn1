@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Mêmes adresses que EDITEURS dans js/config.js
+    function estEditeur() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'b.lamassiaude@gmail.com',
+          'ADRESSE_DU_PROPRIETAIRE@gmail.com'
+        ];
+    }
+
+    // Le carnet se lit publiquement (exposition), seuls les éditeurs écrivent.
+    match /pieces/{piece} {
+      allow read: if true;
+      allow write: if estEditeur();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
