@@ -1,5 +1,6 @@
-// Navigation à 3 niveaux : voiture → zone → planche.
-// Routes : #/  ·  #/zone/<id>  ·  #/planche/<id>[/<no>]
+// Navigation : voiture → zone → section (liste des pièces) → planche (vue éclatée).
+// Routes : #/  ·  #/zone/<id>  ·  #/section/<id>  ·  #/planche/<code>[/<n>]
+//          #/chronologie  ·  #/archives  ·  #/trophees
 
 import { echap, dateFr, quandFr, mouvementReduit, toast } from "./util.js";
 import { vueChronologie } from "./chrono.js";
@@ -9,22 +10,30 @@ import { vueTrophees } from "./trophees.js";
 const vue = document.getElementById("vue");
 const compte = document.getElementById("compte");
 
-let db = null;          // module Firebase, chargé à part pour que le site marche même hors ligne
+let db = null;            // module Firebase, chargé à part pour que le site marche même hors ligne
 let zones = [];
-const planches = {};
-const cachePieces = {}; // "AD-1" -> données Firestore
+let sections = [];        // catalogue complet (Parts List)
+let planches = {};        // vues éclatées interactives
+const etats = {};         // id de pièce -> fiche Firestore
+let etatsCharges = false;
+let masquerBN2 = true;
 
 const ETATS = ["À vérifier", "D'origine", "Restaurée", "Remplacée", "Manquante"];
 
-async function chargerJSON(url) {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(url + " : " + r.status);
-  return r.json();
+const chargerJSON = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(url); return r.json(); };
+const section = (id) => sections.find((s) => s.id === id);
+const numero = (code) => Number((code || "").replace(/^[A-Z]+/, ""));
+const lettres = (code) => (code || "").replace(/\d+$/, "");
+
+async function chargerEtats() {
+  if (!db || etatsCharges) return;
+  try { (await db.lister("pieces")).forEach((d) => { etats[d.id] = d; }); etatsCharges = true; } catch { /* lecture impossible */ }
 }
 
-async function planche(id) {
-  if (!planches[id]) planches[id] = await chargerJSON(`data/planches/${id}.json`);
-  return planches[id];
+function ariane(items) {
+  return `<nav class="ariane apparait" aria-label="Fil d'Ariane">${items.map((it, i) =>
+    (i ? `<span class="sep" aria-hidden="true">›</span>` : "") +
+    (it.href ? `<a href="${it.href}">${echap(it.nom)}</a>` : `<span aria-current="page">${echap(it.nom)}</span>`)).join("")}</nav>`;
 }
 
 /* ---------- Compte ---------- */
@@ -32,10 +41,10 @@ async function planche(id) {
 function afficherCompte(u) {
   if (!db) { compte.innerHTML = ""; return; }
   if (!u) {
-    compte.innerHTML = `<button class="bouton" id="btn-connexion">Se connecter avec Google</button>`;
+    compte.innerHTML = `<button class="bouton" id="btn-connexion">Se connecter</button>`;
     document.getElementById("btn-connexion").onclick = () => db.connecter().catch((e) => alert("Connexion impossible : " + e.message));
   } else {
-    compte.innerHTML = `<span>${echap(u.displayName || u.email)}</span><button class="bouton" id="btn-deco">Se déconnecter</button>`;
+    compte.innerHTML = `<span class="compte__nom">${echap(u.displayName || u.email)}</span><button class="bouton" id="btn-deco">Déconnexion</button>`;
     document.getElementById("btn-deco").onclick = () => db.deconnecter();
   }
 }
@@ -43,12 +52,13 @@ function afficherCompte(u) {
 /* ---------- Niveau 1 : la voiture ---------- */
 
 function vueAccueil() {
+  const nb = sections.reduce((t, s) => t + s.pieces.length, 0);
   vue.innerHTML = `
     <section class="accueil">
       <div class="accueil__intro apparait">
         <p class="surtitre">Carnet d'archives</p>
         <h1>Austin-Healey 100</h1>
-        <p class="chapo">Série BN1, châssis L152 152, conduite à gauche. Choisissez une partie de la voiture pour descendre jusqu'aux pièces.</p>
+        <p class="chapo">Série BN1, châssis L152 152, conduite à gauche. ${nb.toLocaleString("fr-CH")} pièces du Parts List d'origine, ${Object.keys(planches).length} vues éclatées. Choisissez une partie de la voiture.</p>
       </div>
       <div class="planche apparait" style="--i:2" data-ref="VUE GÉNÉRALE">
         <div class="planche__zone" style="aspect-ratio: 1889 / 833">
@@ -57,137 +67,177 @@ function vueAccueil() {
         </div>
       </div>
       <nav class="grille-zones" aria-label="Parties de la voiture">
-        ${zones.map((z) => `
-          <a class="carte-zone apparait" style="--i:${z.n + 2}" href="#/zone/${z.id}">
+        ${zones.map((z) => {
+          const ss = sections.filter((s) => s.zone === z.id);
+          return `<a class="carte-zone apparait" style="--i:${z.n + 2}" href="#/zone/${z.id}">
             <span class="num">${z.n}</span>
-            <span>${echap(z.nom)}<small>${z.sous.length} sous-sections</small></span>
-          </a>`).join("")}
+            <span>${echap(z.nom)}<small>${ss.length} section${ss.length > 1 ? "s" : ""} · ${ss.reduce((t, s) => t + s.pieces.length, 0)} pièces</small></span>
+          </a>`;
+        }).join("")}
       </nav>
     </section>`;
 }
 
 /* ---------- Niveau 2 : une zone ---------- */
 
-function ariane(items) {
-  return `<nav class="ariane" aria-label="Fil d'Ariane">${items.map((it, i) => {
-    const sep = i ? `<span class="sep" aria-hidden="true">›</span>` : "";
-    return sep + (it.href ? `<a href="${it.href}">${echap(it.nom)}</a>` : `<span aria-current="page">${echap(it.nom)}</span>`);
-  }).join("")}</nav>`;
-}
-
 function vueZone(id) {
   const z = zones.find((x) => x.id === id);
   if (!z) return vueAccueil();
+  const ss = sections.filter((s) => s.zone === id);
   vue.innerHTML = `
     ${ariane([{ nom: "La voiture", href: "#/" }, { nom: z.nom }])}
     <section class="section">
       <p class="surtitre apparait">Zone ${z.n}</p>
       <h2 class="apparait" style="--i:1">${echap(z.nom)}</h2>
-      <p class="chapo apparait" style="--i:2">${echap(z.desc)}</p>
       <div class="grille-sous">
-        ${z.sous.map((s, i) => s.id ? `
-          <a class="carte-sous carte-sous--ok apparait" style="--i:${i + 3}" href="#/planche/${s.id}">
-            <span class="mono">${echap(s.planche)}</span><strong>${echap(s.nom)}</strong><em>Ouvrir la vue éclatée →</em>
-          </a>` : `
-          <div class="carte-sous carte-sous--bientot apparait" style="--i:${i + 3}">
-            <span class="mono">${echap(s.planche)}</span><strong>${echap(s.nom)}</strong><em>À venir</em>
-          </div>`).join("")}
+        ${ss.map((s, i) => {
+          const pl = s.planches[0];
+          const renseignees = s.pieces.filter((p) => etats[p.id]?.etat).length;
+          return `<a class="carte-section apparait" style="--i:${i + 2}" href="#/section/${s.id}">
+            ${pl ? `<span class="carte-section__img"><img src="${planches[pl].image}" alt="" loading="lazy"></span>`
+                 : s.schemas[0] ? `<span class="carte-section__img"><img src="img/pages/${String(s.schemas[0]).padStart(3, "0")}.jpg" alt="" loading="lazy"></span>` : `<span class="carte-section__img carte-section__img--vide mono">PARTS LIST</span>`}
+            <span class="carte-section__texte">
+              <span class="mono">${s.planches.length ? `${s.planches.length} vue${s.planches.length > 1 ? "s" : ""} éclatée${s.planches.length > 1 ? "s" : ""}` : "Liste des pièces"}</span>
+              <strong>${echap(s.nom)}</strong>
+              <span class="carte-section__desc">${echap(s.desc)}</span>
+              <em>${s.pieces.length} pièces${renseignees ? ` · ${renseignees} renseignée${renseignees > 1 ? "s" : ""}` : ""}</em>
+            </span>
+          </a>`;
+        }).join("")}
       </div>
     </section>`;
 }
 
-/* ---------- Niveau 3 : une planche ---------- */
+/* ---------- Section : liste des pièces ---------- */
 
-async function vuePlanche(id, noChoisi) {
-  let p;
-  try { p = await planche(id); } catch { return vueAccueil(); }
-  const z = zones.find((x) => x.id === p.zone);
-  const sel = p.pieces.find((x) => x.no === Number(noChoisi)) || p.pieces[0];
+let recherche = "";
 
+function lignesPieces(s) {
+  const q = recherche.trim().toLowerCase();
+  const visibles = s.pieces.filter((p) => (!masquerBN2 || !p.bn2) &&
+    (!q || p.desc.toLowerCase().includes(q) || p.ref.toLowerCase().replace(/\s/g, "").includes(q.replace(/\s/g, "")) || (p.plate || "").toLowerCase() === q));
+  let groupe = null, html = "";
+  visibles.forEach((p) => {
+    if (p.groupe && p.groupe !== groupe) { groupe = p.groupe; html += `<div class="groupe mono">${echap(groupe)}</div>`; }
+    const e = etats[p.id];
+    html += `<button class="ligne-piece" data-id="${p.id}">
+      <span class="mono">${p.plate ? echap(p.plate) : ""}</span>
+      <span>${echap(p.desc)}${p.bn2 ? ` <span class="badge">BN2</span>` : ""}${e?.etat ? `<span class="etat-pastille" title="${echap(e.etat)}"></span>` : ""}</span>
+      <span class="mono qte">${echap(p.qte || "")}</span>
+      <span class="mono">${echap(p.ref)}</span>
+    </button>`;
+  });
+  return { html: html || `<p class="info">Aucune pièce ne correspond.</p>`, n: visibles.length };
+}
+
+function vueSection(id) {
+  const s = section(id);
+  if (!s) return vueAccueil();
+  const z = zones.find((x) => x.id === s.zone);
+  const { html, n } = lignesPieces(s);
   vue.innerHTML = `
-    ${ariane([{ nom: "La voiture", href: "#/" }, { nom: z ? z.nom : "Zone", href: z ? `#/zone/${z.id}` : "#/" }, { nom: `${p.titre} · planche ${p.id}` }])}
+    ${ariane([{ nom: "La voiture", href: "#/" }, { nom: z.nom, href: `#/zone/${z.id}` }, { nom: s.nom }])}
     <section class="section">
-      <p class="surtitre">Planche ${p.id}</p>
-      <h2>${echap(p.titre)}</h2>
-      <p class="chapo">Références valables pour ${echap(p.gamme)}. Touchez un numéro pour ouvrir la fiche de la pièce.</p>
-      <div class="planche" data-ref="${echap("PLANCHE " + p.id)}" style="margin-top:24px">
-        <div class="planche__zone" style="aspect-ratio:${p.ratio}">
-          <img src="${p.image}" alt="Vue éclatée : ${echap(p.titre)}, planche ${p.id}">
-          ${p.pieces.map((x) => `<button class="anneau" data-no="${x.no}" style="left:${x.x}%;top:${x.y}%" aria-label="Pièce ${p.id}${x.no} : ${echap(x.nom)}" aria-pressed="${x.no === sel.no}"></button>`).join("")}
-        </div>
-      </div>
-      <div class="detail">
-        <div class="liste-pieces">
-          ${p.pieces.map((x) => `
-            <button class="ligne-piece" data-no="${x.no}" aria-pressed="${x.no === sel.no}">
-              <span class="mono">${p.id}${x.no}</span>
-              <span>${echap(x.nom)}${cachePieces[`${p.id}-${x.no}`] ? `<span class="etat-pastille" title="Renseignée"></span>` : ""}</span>
-              <span class="mono">${echap(x.ref)}</span>
+      <p class="surtitre apparait">${s.pieces.length} pièces</p>
+      <h2 class="apparait" style="--i:1">${echap(s.nom)}</h2>
+      <p class="chapo apparait" style="--i:2">${echap(s.desc)}</p>
+
+      ${(s.planches.length || s.schemas.length) ? `
+        <div class="bande-planches apparait" style="--i:3">
+          ${s.planches.map((c) => `
+            <a class="vignette" href="#/planche/${c}">
+              <img src="${planches[c].image}" alt="" loading="lazy">
+              <span><span class="mono">Planche ${c}</span><b>Vue éclatée interactive</b></span>
+            </a>`).join("")}
+          ${s.schemas.map((p) => `
+            <button class="vignette" data-page="${p}">
+              <img src="img/pages/${String(p).padStart(3, "0")}.jpg" alt="" loading="lazy">
+              <span><span class="mono">Page ${p}</span><b>Schéma d'origine</b></span>
             </button>`).join("")}
-        </div>
-        <article class="fiche" id="fiche"></article>
+        </div>` : ""}
+
+      <div class="outils apparait" style="--i:4">
+        <label class="champ-recherche">
+          <span class="sr">Rechercher une pièce</span>
+          <input type="search" id="recherche" placeholder="Rechercher : nom, référence (1B 6208) ou repère (E4)" value="${echap(recherche)}">
+        </label>
+        <label class="bascule"><input type="checkbox" id="bn2" ${masquerBN2 ? "checked" : ""}> Masquer les pièces BN2</label>
       </div>
-      <p class="info" style="margin-top:24px">Source : ${echap(p.source)}.</p>
-    </section>`;
+      <p class="compteur mono" id="compteur">${n} pièce${n > 1 ? "s" : ""}</p>
 
-  vue.querySelectorAll("[data-no]").forEach((b) => {
-    b.onclick = async () => {
-      const depuisListe = b.classList.contains("ligne-piece");
-      history.replaceState(null, "", `#/planche/${p.id}/${b.dataset.no}`);
-      await vuePlanche(p.id, b.dataset.no);
-      // Sur téléphone, la fiche est sous la liste : on y descend
-      if (window.innerWidth < 760 || !depuisListe) document.getElementById("fiche")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
-    };
-  });
+      <div class="liste-pieces liste-pieces--section" id="liste">
+        <div class="entete-liste mono"><span>Repère</span><span>Désignation</span><span>Qté</span><span>Réf. Austin</span></div>
+        ${html}
+      </div>
 
-  remplirFiche(p, sel);
-  chargerEtats(p);
+      <p class="info apparait">Lecture automatique du Parts List (publication 1050). En cas de doute, la page d'origine fait foi :
+        ${s.pages.map((p) => `<button class="lien-page" data-page="${p}">p. ${p}</button>`).join(" ")}</p>
+    </section>
+    <dialog class="fenetre fenetre--fiche" id="fenetre-fiche"></dialog>
+    <dialog class="fenetre fenetre--page" id="fenetre-page"></dialog>`;
+
+  const majListe = () => {
+    const r = lignesPieces(s);
+    const liste = vue.querySelector("#liste");
+    liste.innerHTML = `<div class="entete-liste mono"><span>Repère</span><span>Désignation</span><span>Qté</span><span>Réf. Austin</span></div>${r.html}`;
+    vue.querySelector("#compteur").textContent = `${r.n} pièce${r.n > 1 ? "s" : ""}`;
+    lierLignes();
+  };
+  const lierLignes = () => vue.querySelectorAll(".ligne-piece").forEach((b) => b.onclick = () => ouvrirFiche(s.pieces.find((p) => p.id === b.dataset.id), majListe));
+  vue.querySelector("#recherche").oninput = (e) => { recherche = e.target.value; majListe(); };
+  vue.querySelector("#bn2").onchange = (e) => { masquerBN2 = e.target.checked; majListe(); };
+  vue.querySelectorAll("[data-page]").forEach((b) => b.onclick = () => ouvrirPage(Number(b.dataset.page)));
+  lierLignes();
 }
 
-async function chargerEtats(p) {
-  if (!db) return;
-  const manquants = p.pieces.filter((x) => !(`${p.id}-${x.no}` in cachePieces));
-  if (!manquants.length) return;
-  await Promise.all(manquants.map(async (x) => {
-    try { cachePieces[`${p.id}-${x.no}`] = await db.lirePiece(`${p.id}-${x.no}`); } catch { cachePieces[`${p.id}-${x.no}`] = null; }
-  }));
-  // Ajoute les points "renseignée" dans la liste sans tout redessiner
-  p.pieces.forEach((x) => {
-    const ligne = vue.querySelector(`.ligne-piece[data-no="${x.no}"] span:nth-child(2)`);
-    if (ligne && cachePieces[`${p.id}-${x.no}`] && !ligne.querySelector(".etat-pastille")) ligne.insertAdjacentHTML("beforeend", `<span class="etat-pastille" title="Renseignée"></span>`);
-  });
-  const fiche = document.getElementById("fiche");
-  if (fiche) remplirFiche(p, p.pieces.find((x) => x.no === Number(fiche.dataset.no)));
+function ouvrirPage(p) {
+  const f = document.getElementById("fenetre-page");
+  f.innerHTML = `
+    <div class="fenetre__barre"><span class="mono">Parts List · page ${p}</span><button class="bouton" id="fermer-page">Fermer</button></div>
+    <div class="fenetre__defile"><img src="img/pages/${String(p).padStart(3, "0")}.jpg" alt="Page ${p} du Parts List"></div>`;
+  f.showModal();
+  f.querySelector("#fermer-page").onclick = () => f.close();
+  f.onclick = (e) => { if (e.target === f) f.close(); };
 }
 
-function remplirFiche(p, x) {
-  const fiche = document.getElementById("fiche");
-  if (!fiche || !x) return;
-  const cle = `${p.id}-${x.no}`;
-  const d = cachePieces[cle] || {};
+function ouvrirFiche(p, apres) {
+  const f = document.getElementById("fenetre-fiche");
+  f.innerHTML = `<article class="fiche fiche--dialogue" id="fiche"></article>`;
+  f.showModal();
+  remplirFiche(f.querySelector("#fiche"), p, { fermer: () => f.close(), apres });
+  f.onclick = (e) => { if (e.target === f) f.close(); };
+}
+
+/* ---------- Fiche d'une pièce (état, note, historique) ---------- */
+
+function remplirFiche(el, p, opts = {}) {
+  if (!el || !p) return;
+  const d = etats[p.id] || {};
   const hist = [...(d.historique || [])].sort((a, b) => b.quand.localeCompare(a.quand));
   const editable = db && db.estConnecte();
-  fiche.dataset.no = x.no;
-
-  fiche.innerHTML = `
-    <p class="surtitre" style="margin:0">${p.id}${x.no} · Planche ${p.id}</p>
-    <h3>${echap(x.nom)}</h3>
-    <p>${echap(x.desc)}</p>
+  el.dataset.id = p.id;
+  el.innerHTML = `
+    <div class="fiche__tete">
+      <p class="surtitre" style="margin:0">${p.plate ? `Repère ${echap(p.plate)} · ` : ""}Parts List p. ${p.page}</p>
+      ${opts.fermer ? `<button class="bouton bouton--petit" data-fermer>Fermer</button>` : ""}
+    </div>
+    <h3>${echap(p.desc)}</h3>
+    ${p.bn2 ? `<p class="info">Pièce indiquée pour la BN2 : vérifier qu'elle concerne bien cette voiture.</p>` : ""}
     <div class="cases">
-      <div class="case"><small>Réf. Austin</small><b>${echap(x.ref)}</b></div>
-      <div class="case"><small>Par voiture</small><b>${echap(x.qte)}</b></div>
+      <div class="case"><small>Réf. Austin</small><b>${echap(p.ref)}</b></div>
+      <div class="case"><small>Par voiture</small><b>${echap(p.qte || "—")}</b></div>
       <div class="case"><small>État actuel</small><b>${echap(d.etat || "Non renseigné")}</b></div>
       <div class="case"><small>Dernière intervention</small><b>${echap(dateFr(d.date) || "—")}</b></div>
     </div>
     ${d.note ? `<p><b>Note :</b> ${echap(d.note)}</p>` : ""}
     ${editable ? `
-      <form class="formulaire" id="form-piece">
+      <form class="formulaire" data-form>
         <strong>Mettre à jour</strong>
         <label>État
           <select name="etat">${ETATS.map((e) => `<option ${e === (d.etat || "À vérifier") ? "selected" : ""}>${echap(e)}</option>`).join("")}</select>
         </label>
         <label>Date de l'intervention <input type="date" name="date" value="${echap(d.date || "")}"></label>
-        <label>Note <textarea name="note" rows="3" placeholder="Ex. : disque changé, garnitures neuves, garage…">${echap(d.note || "")}</textarea></label>
+        <label>Note <textarea name="note" rows="3" placeholder="Ex. : pièce changée, fournisseur, garage…">${echap(d.note || "")}</textarea></label>
         <button class="bouton bouton--plein" type="submit">Enregistrer la modification</button>
       </form>` : `<p class="info">${db ? "Connectez-vous pour modifier cette fiche." : "Mode lecture : la connexion n'est pas disponible."}</p>`}
     <div class="historique">
@@ -199,20 +249,21 @@ function remplirFiche(p, x) {
         </div>`).join("") : `<p>Aucune modification pour l'instant.</p>`}
     </div>`;
 
-  const form = document.getElementById("form-piece");
+  const fermer = el.querySelector("[data-fermer]");
+  if (fermer) fermer.onclick = opts.fermer;
+  const form = el.querySelector("[data-form]");
   if (form) form.onsubmit = async (e) => {
     e.preventDefault();
     const bouton = form.querySelector("button");
     bouton.disabled = true; bouton.textContent = "Enregistrement…";
-    const f = new FormData(form);
-    const valeurs = { etat: f.get("etat"), date: f.get("date") || "", note: (f.get("note") || "").trim() };
+    const fd = new FormData(form);
+    const valeurs = { etat: fd.get("etat"), date: fd.get("date") || "", note: (fd.get("note") || "").trim() };
     try {
-      const entree = await db.enregistrerPiece(cle, valeurs);
-      cachePieces[cle] = { ...d, ...valeurs, historique: [...(d.historique || []), entree] };
-      remplirFiche(p, x);
+      const entree = await db.enregistrerPiece(p.id, valeurs);
+      etats[p.id] = { ...d, ...valeurs, historique: [...(d.historique || []), entree] };
       toast("Fiche enregistrée");
-      const ligne = vue.querySelector(`.ligne-piece[data-no="${x.no}"] span:nth-child(2)`);
-      if (ligne && !ligne.querySelector(".etat-pastille")) ligne.insertAdjacentHTML("beforeend", `<span class="etat-pastille" title="Renseignée"></span>`);
+      remplirFiche(el, p, opts);
+      if (opts.apres) opts.apres();
     } catch (err) {
       alert(db.messageErreur(err));
       bouton.disabled = false; bouton.textContent = "Enregistrer la modification";
@@ -220,40 +271,107 @@ function remplirFiche(p, x) {
   };
 }
 
+/* ---------- Planche : vue éclatée interactive ---------- */
+
+function vuePlanche(code, n) {
+  const pl = planches[code];
+  if (!pl) return vueAccueil();
+  const s = section(pl.section);
+  const z = zones.find((x) => x.id === s.zone);
+  const pieces = s.pieces.filter((p) => lettres(p.plate) === code).sort((a, b) => numero(a.plate) - numero(b.plate));
+  const nums = [...new Set(pl.reperes.map((r) => r.n))];
+  const choisi = Number(n) || (pieces[0] ? numero(pieces[0].plate) : nums[0]);
+  const duNumero = pieces.filter((p) => numero(p.plate) === choisi);
+  const sel = duNumero[0];
+
+  vue.innerHTML = `
+    ${ariane([{ nom: "La voiture", href: "#/" }, { nom: z.nom, href: `#/zone/${z.id}` }, { nom: s.nom, href: `#/section/${s.id}` }, { nom: `Planche ${code}` }])}
+    <section class="section">
+      <p class="surtitre apparait">Planche ${code} · Parts List p. ${pl.page}</p>
+      <h2 class="apparait" style="--i:1">${echap(s.nom)}</h2>
+      <p class="chapo apparait" style="--i:2">Touchez un numéro du schéma pour ouvrir la fiche de la pièce.</p>
+      <div class="planche apparait" style="--i:3;margin-top:24px" data-ref="PLANCHE ${code}">
+        <div class="planche__zone" style="aspect-ratio:${pl.ratio}">
+          <img src="${pl.image}" alt="Vue éclatée, planche ${code}">
+          ${pl.reperes.map((r) => {
+            const a = pieces.find((p) => numero(p.plate) === r.n);
+            return `<button class="anneau ${a ? "" : "anneau--vide"}" data-n="${r.n}" style="left:${r.x}%;top:${r.y}%" aria-label="Repère ${code}${r.n}${a ? " : " + echap(a.desc) : ""}" aria-pressed="${r.n === choisi}"></button>`;
+          }).join("")}
+        </div>
+      </div>
+      <div class="detail">
+        <div class="liste-pieces">
+          ${pieces.map((p) => `
+            <button class="ligne-piece ligne-piece--planche" data-n="${numero(p.plate)}" data-id="${p.id}" aria-pressed="${sel && p.id === sel.id}">
+              <span class="mono">${echap(p.plate)}</span>
+              <span>${echap(p.desc)}${p.bn2 ? ` <span class="badge">BN2</span>` : ""}${etats[p.id]?.etat ? `<span class="etat-pastille"></span>` : ""}</span>
+              <span class="mono">${echap(p.ref)}</span>
+            </button>`).join("") || `<p class="info">Les pièces de cette planche n'ont pas pu être lues automatiquement.</p>`}
+        </div>
+        <div class="colonne-fiche">
+          ${duNumero.length > 1 ? `<div class="variantes" role="group" aria-label="Variantes du repère">${duNumero.map((p, i) => `<button class="filtre" data-var="${p.id}" aria-pressed="${i === 0}">${echap(p.ref)}${p.bn2 ? " · BN2" : ""}</button>`).join("")}</div>` : ""}
+          <article class="fiche" id="fiche">${sel ? "" : `<p class="info">Aucune pièce lue pour le repère ${code}${choisi}. Consultez la page d'origine.</p>`}</article>
+        </div>
+      </div>
+      <p class="info">Lecture automatique du Parts List : en cas de doute, la page d'origine fait foi.
+        <button class="lien-page" data-page="${pl.page}">Planche p. ${pl.page}</button>
+        ${[...new Set(pieces.map((p) => p.page))].map((p) => `<button class="lien-page" data-page="${p}">Liste p. ${p}</button>`).join(" ")}</p>
+    </section>
+    <dialog class="fenetre fenetre--page" id="fenetre-page"></dialog>`;
+
+  const aller = (num, scroll) => {
+    history.replaceState(null, "", `#/planche/${code}/${num}`);
+    vuePlanche(code, num);
+    if (scroll) document.getElementById("fiche")?.scrollIntoView({ behavior: mouvementReduit() ? "auto" : "smooth", block: "start" });
+  };
+  vue.querySelectorAll(".anneau").forEach((b) => b.onclick = () => aller(b.dataset.n, true));
+  vue.querySelectorAll(".ligne-piece--planche").forEach((b) => b.onclick = () => aller(b.dataset.n, window.innerWidth < 760));
+  vue.querySelectorAll("[data-page]").forEach((b) => b.onclick = () => ouvrirPage(Number(b.dataset.page)));
+  vue.querySelectorAll("[data-var]").forEach((b) => b.onclick = () => {
+    vue.querySelectorAll("[data-var]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    remplirFiche(document.getElementById("fiche"), pieces.find((p) => p.id === b.dataset.var));
+  });
+  if (sel) remplirFiche(document.getElementById("fiche"), sel, { apres: () => vuePlanche(code, choisi) });
+}
+
 /* ---------- Routeur ---------- */
 
 function majNav(type) {
-  const actif = { "": "explorer", zone: "explorer", planche: "explorer", chronologie: "chronologie", archives: "archives", trophees: "trophees" }[type || ""];
+  const actif = { chronologie: "chronologie", archives: "archives", trophees: "trophees" }[type] || "explorer";
   document.querySelectorAll(".nav a").forEach((a) => a.toggleAttribute("aria-current", a.dataset.nav === actif));
 }
 
 async function rendre() {
   const [, type, id, no] = (location.hash || "#/").split("/");
   majNav(type);
+  if (["zone", "section", "planche"].includes(type)) await chargerEtats();
   if (type === "zone") vueZone(id);
-  else if (type === "planche") await vuePlanche(id, no);
+  else if (type === "section") vueSection(id);
+  else if (type === "planche") vuePlanche(id, no);
   else if (type === "chronologie") await vueChronologie(vue, { db });
   else if (type === "archives") await vueArchives(vue, { db });
   else if (type === "trophees") await vueTrophees(vue, { db });
   else vueAccueil();
 }
 
+let derniereSection = null;
 function router() {
+  const [, type, id] = (location.hash || "#/").split("/");
+  if (type === "section" && id !== derniereSection) recherche = "";
+  if (type === "section") derniereSection = id;
   const changer = async () => { await rendre(); window.scrollTo(0, 0); };
   if (document.startViewTransition && !mouvementReduit()) document.startViewTransition(changer);
   else changer();
 }
 
 async function demarrer() {
-  zones = await chargerJSON("data/zones.json");
+  [zones, { sections }, planches] = await Promise.all([chargerJSON("data/zones.json"), chargerJSON("data/catalogue.json"), chargerJSON("data/planches.json")]);
   try {
     db = await import("./db.js");
     db.surConnexion((u) => {
       afficherCompte(u);
-      const [, type, id] = (location.hash || "").split("/");
-      const fiche = document.getElementById("fiche");
-      if (fiche && type === "planche" && planches[id]) remplirFiche(planches[id], planches[id].pieces.find((x) => x.no === Number(fiche.dataset.no)));
-      else if (["chronologie", "archives", "trophees"].includes(type)) rendre();
+      const [, type] = (location.hash || "").split("/");
+      if (["planche", "chronologie", "archives", "trophees"].includes(type)) rendre();
     });
   } catch (e) {
     console.warn("Firebase indisponible, mode lecture.", e);

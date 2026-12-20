@@ -1,28 +1,30 @@
 # Austin-Healey 100 · BN1 L152 152
 
-Carnet d'archives de la voiture : navigation pièce par pièce (voiture → zone → planche), fiches modifiables avec historique, sauvegarde dans Firebase.
+Carnet d'archives de la voiture : le Parts List d'origine (publication 1050) navigable pièce par pièce, des vues éclatées cliquables, des fiches modifiables avec historique, une chronologie, des archives et des trophées.
 
 ## Structure
 
 ```
-index.html            page unique
-css/style.css         style (palette tirée de l'intérieur)
-js/app.js             navigation et affichage
-js/db.js              connexion Google + Firestore
-js/config.js          clés Firebase + liste des éditeurs
-data/zones.json       les 8 zones et leurs sous-sections
-data/planches/AD.json une planche = image + pièces (numéro, nom, réf., position)
-img/                  illustration et planches
-firestore.rules       règles de sécurité à coller dans la console Firebase
+index.html              page unique
+css/style.css           style (palette tirée de l'intérieur)
+js/app.js               navigation : voiture → zone → section → planche
+js/chrono.js            chronologie
+js/archives.js          archives (photos compressées dans Firestore)
+js/trophees.js          vitrine des trophées
+js/db.js                connexion Google + Firestore
+data/zones.json         les 8 zones de l'illustration
+data/catalogue.json     les 28 sections et ~3000 pièces (lues automatiquement dans le Parts List)
+data/planches.json      les vues éclatées et la position de chaque repère
+img/planches/           schémas d'origine recadrés
+img/pages/              toutes les pages du Parts List (référence en cas de doute)
+firestore.rules         règles de sécurité à coller dans la console Firebase
 ```
 
-## Ajouter une planche
+## Corriger une pièce mal lue
 
-1. Recadrer le schéma dans le Parts List et l'enregistrer dans `img/planches/XX.png`.
-2. Créer `data/planches/XX.json` sur le modèle de `AD.json` (positions `x`, `y` en % de l'image).
-3. Dans `data/zones.json`, ajouter `"id": "XX"` à la sous-section correspondante.
+Les pièces ont été lues automatiquement sur le scan : en cas d'erreur, corriger la ligne dans `data/catalogue.json`
+(champs `desc`, `ref`, `qte`, `plate`). Ne pas changer `id` : c'est la clé des fiches enregistrées.
 
 ## Mise en ligne
 
 GitHub Pages : Settings → Pages → Deploy from a branch → `main` / root.
-Le site est ensuite sur https://bribrax.github.io/austin-healey-bn1/
