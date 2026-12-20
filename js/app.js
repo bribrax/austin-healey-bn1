@@ -17,6 +17,8 @@ let planches = {};        // vues éclatées interactives
 const etats = {};         // id de pièce -> fiche Firestore
 let etatsCharges = false;
 let masquerBN2 = true;
+let modeSelection = false;     // sélection multiple pour modifier plusieurs pièces d'un coup
+const selection = new Set();
 
 const ETATS = ["À vérifier", "D'origine", "Restaurée", "Remplacée", "Manquante"];
 
@@ -118,19 +120,23 @@ function lignesPieces(s) {
     (!q || p.desc.toLowerCase().includes(q) || p.ref.toLowerCase().replace(/\s/g, "").includes(q.replace(/\s/g, "")) || (p.plate || "").toLowerCase() === q));
   let groupe = null, html = "";
   visibles.forEach((p) => {
-    if (p.groupe && p.groupe !== groupe) { groupe = p.groupe; html += `<div class="groupe mono">${echap(groupe)}</div>`; }
+    if (p.groupe && p.groupe !== groupe) {
+      groupe = p.groupe;
+      html += `<div class="groupe mono"><span>${echap(groupe)}</span>${modeSelection ? `<button class="lien-discret" data-groupe="${encodeURIComponent(groupe)}">Tout le groupe</button>` : ""}</div>`;
+    }
     const e = etats[p.id];
-    html += `<button class="ligne-piece" data-id="${p.id}">
-      <span class="mono">${p.plate ? echap(p.plate) : ""}</span>
+    html += `<button class="ligne-piece ${modeSelection ? "ligne-piece--choix" : ""}" data-id="${p.id}" ${modeSelection ? `aria-pressed="${selection.has(p.id)}"` : ""}>
+      <span class="mono">${modeSelection ? `<span class="coche" aria-hidden="true"></span>` : ""}${p.plate ? echap(p.plate) : ""}</span>
       <span>${echap(p.desc)}${p.bn2 ? ` <span class="badge">BN2</span>` : ""}${e?.etat ? `<span class="etat-pastille" title="${echap(e.etat)}"></span>` : ""}</span>
       <span class="mono qte">${echap(p.qte || "")}</span>
       <span class="mono">${echap(p.ref)}</span>
     </button>`;
   });
-  return { html: html || `<p class="info">Aucune pièce ne correspond.</p>`, n: visibles.length };
+  return { html: html || `<p class="info">Aucune pièce ne correspond.</p>`, n: visibles.length, visibles };
 }
 
 function vueSection(id) {
+  vue.classList.toggle("sans-anim", modeSelection);
   const s = section(id);
   if (!s) return vueAccueil();
   const z = zones.find((x) => x.id === s.zone);
@@ -162,6 +168,7 @@ function vueSection(id) {
           <input type="search" id="recherche" placeholder="Rechercher : nom, référence (1B 6208) ou repère (E4)" value="${echap(recherche)}">
         </label>
         <label class="bascule"><input type="checkbox" id="bn2" ${masquerBN2 ? "checked" : ""}> Masquer les pièces BN2</label>
+        <button class="bouton" id="btn-selection" aria-pressed="${modeSelection}">${modeSelection ? "Terminer la sélection" : "Sélectionner plusieurs"}</button>
       </div>
       <p class="compteur mono" id="compteur">${n} pièce${n > 1 ? "s" : ""}</p>
 
@@ -174,20 +181,107 @@ function vueSection(id) {
         ${s.pages.map((p) => `<button class="lien-page" data-page="${p}">p. ${p}</button>`).join(" ")}</p>
     </section>
     <dialog class="fenetre fenetre--fiche" id="fenetre-fiche"></dialog>
-    <dialog class="fenetre fenetre--page" id="fenetre-page"></dialog>`;
+    <dialog class="fenetre fenetre--page" id="fenetre-page"></dialog>
+    <dialog class="fenetre" id="fenetre-lot"></dialog>
+    <div class="barre-action" id="barre" ${modeSelection ? "" : "hidden"}></div>`;
 
+  let visibles = lignesPieces(s).visibles;
   const majListe = () => {
     const r = lignesPieces(s);
     const liste = vue.querySelector("#liste");
     liste.innerHTML = `<div class="entete-liste mono"><span>Repère</span><span>Désignation</span><span>Qté</span><span>Réf. Austin</span></div>${r.html}`;
     vue.querySelector("#compteur").textContent = `${r.n} pièce${r.n > 1 ? "s" : ""}`;
-    lierLignes();
+    visibles = r.visibles;
+    lierLignes(); majBarre();
   };
-  const lierLignes = () => vue.querySelectorAll(".ligne-piece").forEach((b) => b.onclick = () => ouvrirFiche(s.pieces.find((p) => p.id === b.dataset.id), majListe));
+  const lierLignes = () => {
+    vue.querySelectorAll(".ligne-piece").forEach((b) => b.onclick = () => {
+      if (!modeSelection) return ouvrirFiche(s.pieces.find((p) => p.id === b.dataset.id), majListe);
+      basculer(b.dataset.id); b.setAttribute("aria-pressed", selection.has(b.dataset.id)); majBarre();
+    });
+    vue.querySelectorAll("[data-groupe]").forEach((b) => b.onclick = (e) => {
+      e.stopPropagation();
+      const g = decodeURIComponent(b.dataset.groupe);
+      const ids = visibles.filter((p) => p.groupe === g).map((p) => p.id);
+      const tous = ids.every((id) => selection.has(id));
+      ids.forEach((id) => tous ? selection.delete(id) : selection.add(id));
+      majListe();
+    });
+  };
+  const majBarre = () => barreSelection({
+    tout: () => { visibles.forEach((p) => selection.add(p.id)); majListe(); },
+    vider: () => { selection.clear(); majListe(); },
+    terminer: () => { modeSelection = false; selection.clear(); vueSection(id); },
+    apres: () => { modeSelection = false; selection.clear(); vueSection(id); }
+  });
+  vue.querySelector("#btn-selection").onclick = () => { modeSelection = !modeSelection; selection.clear(); vueSection(id); };
   vue.querySelector("#recherche").oninput = (e) => { recherche = e.target.value; majListe(); };
   vue.querySelector("#bn2").onchange = (e) => { masquerBN2 = e.target.checked; majListe(); };
   vue.querySelectorAll("[data-page]").forEach((b) => b.onclick = () => ouvrirPage(Number(b.dataset.page)));
-  lierLignes();
+  lierLignes(); majBarre();
+}
+
+/* ---------- Sélection multiple ---------- */
+
+const basculer = (id) => selection.has(id) ? selection.delete(id) : selection.add(id);
+
+function barreSelection({ tout, vider, terminer, apres }) {
+  const barre = document.getElementById("barre");
+  if (!barre) return;
+  barre.hidden = !modeSelection;
+  if (!modeSelection) return;
+  const n = selection.size;
+  const connecte = db && db.estConnecte();
+  barre.innerHTML = `
+    <div class="barre-action__ligne">
+      <span class="barre-action__compte"><b>${n}</b> pièce${n > 1 ? "s" : ""} sélectionnée${n > 1 ? "s" : ""}</span>
+      <span class="barre-action__boutons">
+        ${tout ? `<button class="bouton bouton--petit" data-a="tout">Tout</button>` : ""}
+        <button class="bouton bouton--petit" data-a="vider" ${n ? "" : "disabled"}>Vider</button>
+        <button class="bouton bouton--petit bouton--plein" data-a="modifier" ${n && connecte ? "" : "disabled"}>${connecte ? "Modifier" : "Connectez-vous"}</button>
+        <button class="bouton bouton--petit" data-a="terminer" aria-label="Terminer la sélection">✕</button>
+      </span>
+    </div>`;
+  barre.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => ({ tout, vider, terminer, modifier: () => ouvrirLot(apres) })[b.dataset.a]());
+}
+
+function ouvrirLot(apres) {
+  const f = document.getElementById("fenetre-lot");
+  const ids = [...selection];
+  f.innerHTML = `
+    <form class="formulaire" id="form-lot">
+      <h3>Modifier ${ids.length} pièce${ids.length > 1 ? "s" : ""}</h3>
+      <p class="info">La même modification sera ajoutée à l'historique de chaque pièce sélectionnée.</p>
+      <label>État
+        <select name="etat">${ETATS.map((e) => `<option>${echap(e)}</option>`).join("")}</select>
+      </label>
+      <label>Date de l'intervention <input type="date" name="date"></label>
+      <label>Note <textarea name="note" rows="3" placeholder="Ex. : restauration complète du train avant, garage…"></textarea></label>
+      <div class="actions">
+        <button class="bouton" type="button" id="annuler-lot">Annuler</button>
+        <button class="bouton bouton--plein" type="submit">Appliquer à ${ids.length} pièce${ids.length > 1 ? "s" : ""}</button>
+      </div>
+    </form>`;
+  f.showModal();
+  f.querySelector("#annuler-lot").onclick = () => f.close();
+  const form = f.querySelector("#form-lot");
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const bouton = form.querySelector("[type=submit]");
+    bouton.disabled = true; bouton.textContent = "Enregistrement…";
+    const fd = new FormData(form);
+    const valeurs = { etat: fd.get("etat"), date: fd.get("date") || "", note: (fd.get("note") || "").trim() };
+    try {
+      const entree = await db.enregistrerPlusieurs(ids, valeurs);
+      ids.forEach((id) => { const d = etats[id] || {}; etats[id] = { ...d, ...valeurs, historique: [...(d.historique || []), entree] }; });
+      f.close();
+      toast(`${ids.length} fiche${ids.length > 1 ? "s" : ""} mise${ids.length > 1 ? "s" : ""} à jour`);
+      apres();
+    } catch (err) {
+      alert(db.messageErreur(err));
+      bouton.disabled = false; bouton.textContent = "Réessayer";
+    }
+  };
 }
 
 function ouvrirPage(p) {
@@ -244,7 +338,7 @@ function remplirFiche(el, p, opts = {}) {
       <strong>Historique</strong>
       ${hist.length ? hist.map((h) => `
         <div class="entree">
-          <div class="mono">${echap(quandFr(h.quand))}${h.par ? " · " + echap(h.par) : ""}</div>
+          <div class="mono">${echap(quandFr(h.quand))}${h.par ? " · " + echap(h.par) : ""}${h.groupe > 1 ? ` · modification groupée (${h.groupe} pièces)` : ""}</div>
           <div>État : ${echap(h.etat)}${h.date ? " · intervention le " + echap(dateFr(h.date)) : ""}${h.note ? " · " + echap(h.note) : ""}</div>
         </div>`).join("") : `<p>Aucune modification pour l'instant.</p>`}
     </div>`;
@@ -274,6 +368,7 @@ function remplirFiche(el, p, opts = {}) {
 /* ---------- Planche : vue éclatée interactive ---------- */
 
 function vuePlanche(code, n) {
+  vue.classList.toggle("sans-anim", modeSelection);
   const pl = planches[code];
   if (!pl) return vueAccueil();
   const s = section(pl.section);
@@ -289,21 +384,25 @@ function vuePlanche(code, n) {
     <section class="section">
       <p class="surtitre apparait">Planche ${code} · Parts List p. ${pl.page}</p>
       <h2 class="apparait" style="--i:1">${echap(s.nom)}</h2>
-      <p class="chapo apparait" style="--i:2">Touchez un numéro du schéma pour ouvrir la fiche de la pièce.</p>
+      <div class="outils outils--planche apparait" style="--i:2">
+        <p class="chapo" style="margin:0">${modeSelection ? "Touchez les numéros à ajouter à la sélection." : "Touchez un numéro du schéma pour ouvrir la fiche de la pièce."}</p>
+        <button class="bouton" id="btn-selection" aria-pressed="${modeSelection}">${modeSelection ? "Terminer la sélection" : "Sélectionner plusieurs"}</button>
+      </div>
       <div class="planche apparait" style="--i:3;margin-top:24px" data-ref="PLANCHE ${code}">
         <div class="planche__zone" style="aspect-ratio:${pl.ratio}">
           <img src="${pl.image}" alt="Vue éclatée, planche ${code}">
           ${pl.reperes.map((r) => {
             const a = pieces.find((p) => numero(p.plate) === r.n);
-            return `<button class="anneau ${a ? "" : "anneau--vide"}" data-n="${r.n}" style="left:${r.x}%;top:${r.y}%" aria-label="Repère ${code}${r.n}${a ? " : " + echap(a.desc) : ""}" aria-pressed="${r.n === choisi}"></button>`;
+            const pris = modeSelection ? pieces.some((p) => numero(p.plate) === r.n && selection.has(p.id)) : r.n === choisi;
+            return `<button class="anneau ${a ? "" : "anneau--vide"} ${modeSelection ? "anneau--choix" : ""}" data-n="${r.n}" style="left:${r.x}%;top:${r.y}%" aria-label="Repère ${code}${r.n}${a ? " : " + echap(a.desc) : ""}" aria-pressed="${pris}"></button>`;
           }).join("")}
         </div>
       </div>
       <div class="detail">
         <div class="liste-pieces">
           ${pieces.map((p) => `
-            <button class="ligne-piece ligne-piece--planche" data-n="${numero(p.plate)}" data-id="${p.id}" aria-pressed="${sel && p.id === sel.id}">
-              <span class="mono">${echap(p.plate)}</span>
+            <button class="ligne-piece ligne-piece--planche ${modeSelection ? "ligne-piece--choix" : ""}" data-n="${numero(p.plate)}" data-id="${p.id}" aria-pressed="${modeSelection ? selection.has(p.id) : sel && p.id === sel.id}">
+              <span class="mono">${modeSelection ? `<span class="coche" aria-hidden="true"></span>` : ""}${echap(p.plate)}</span>
               <span>${echap(p.desc)}${p.bn2 ? ` <span class="badge">BN2</span>` : ""}${etats[p.id]?.etat ? `<span class="etat-pastille"></span>` : ""}</span>
               <span class="mono">${echap(p.ref)}</span>
             </button>`).join("") || `<p class="info">Les pièces de cette planche n'ont pas pu être lues automatiquement.</p>`}
@@ -317,7 +416,31 @@ function vuePlanche(code, n) {
         <button class="lien-page" data-page="${pl.page}">Planche p. ${pl.page}</button>
         ${[...new Set(pieces.map((p) => p.page))].map((p) => `<button class="lien-page" data-page="${p}">Liste p. ${p}</button>`).join(" ")}</p>
     </section>
-    <dialog class="fenetre fenetre--page" id="fenetre-page"></dialog>`;
+    <dialog class="fenetre fenetre--page" id="fenetre-page"></dialog>
+    <dialog class="fenetre" id="fenetre-lot"></dialog>
+    <div class="barre-action" id="barre" hidden></div>`;
+
+  const majBarre = () => barreSelection({
+    tout: () => { pieces.filter((p) => !p.bn2).forEach((p) => selection.add(p.id)); vuePlanche(code, choisi); },
+    vider: () => { selection.clear(); vuePlanche(code, choisi); },
+    terminer: () => { modeSelection = false; selection.clear(); vuePlanche(code, choisi); },
+    apres: () => { modeSelection = false; selection.clear(); vuePlanche(code, choisi); }
+  });
+  vue.querySelector("#btn-selection").onclick = () => { modeSelection = !modeSelection; selection.clear(); vuePlanche(code, choisi); };
+  if (modeSelection) {
+    // Un numéro du schéma = toutes ses variantes BN1 (les BN2 se choisissent dans la liste)
+    vue.querySelectorAll(".anneau").forEach((b) => b.onclick = () => {
+      const ids = pieces.filter((p) => numero(p.plate) === Number(b.dataset.n) && !p.bn2).map((p) => p.id);
+      if (!ids.length) return;
+      const tous = ids.every((id) => selection.has(id));
+      ids.forEach((id) => tous ? selection.delete(id) : selection.add(id));
+      vuePlanche(code, choisi);
+    });
+    vue.querySelectorAll(".ligne-piece--planche").forEach((b) => b.onclick = () => { basculer(b.dataset.id); vuePlanche(code, choisi); });
+    vue.querySelectorAll("[data-page]").forEach((b) => b.onclick = () => ouvrirPage(Number(b.dataset.page)));
+    majBarre();
+    return;
+  }
 
   const aller = (num, scroll) => {
     history.replaceState(null, "", `#/planche/${code}/${num}`);
@@ -357,6 +480,7 @@ async function rendre() {
 let derniereSection = null;
 function router() {
   const [, type, id] = (location.hash || "#/").split("/");
+  modeSelection = false; selection.clear(); vue.classList.remove("sans-anim");
   if (type === "section" && id !== derniereSection) recherche = "";
   if (type === "section") derniereSection = id;
   const changer = async () => { await rendre(); window.scrollTo(0, 0); };

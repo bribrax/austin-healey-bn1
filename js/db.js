@@ -2,7 +2,7 @@
 // Qui peut écrire est décidé par les règles Firestore (console Firebase), pas ici.
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, collection, arrayUnion } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, getDocs, setDoc, addDoc, deleteDoc, collection, arrayUnion, writeBatch } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 import { firebaseConfig } from "./config.js";
 
 const app = initializeApp(firebaseConfig);
@@ -40,6 +40,19 @@ export async function enregistrerPiece(id, { etat, date, note }) {
   await setDoc(doc(db, "pieces", id), {
     etat, date, note, majLe: entree.quand, historique: arrayUnion(entree)
   }, { merge: true });
+  return entree;
+}
+
+// Même modification sur plusieurs pièces d'un coup (lots de 400 écritures)
+export async function enregistrerPlusieurs(ids, { etat, date, note }) {
+  const entree = { etat, date, note, quand: new Date().toISOString(), par: signature(), groupe: ids.length };
+  for (let i = 0; i < ids.length; i += 400) {
+    const lot = writeBatch(db);
+    ids.slice(i, i + 400).forEach((id) => lot.set(doc(db, "pieces", id), {
+      etat, date, note, majLe: entree.quand, historique: arrayUnion(entree)
+    }, { merge: true }));
+    await lot.commit();
+  }
   return entree;
 }
 
