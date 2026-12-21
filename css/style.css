@@ -576,3 +576,7 @@ body:has(.barre-action:not([hidden])) .pied { padding-bottom: 90px; }
 .import .formulaire { border-top: 0; padding-top: 0; }
 .import .import__liste label { flex-direction: row; gap: 10px; font-size: 14px; color: var(--encre); }
 .import .import__liste input { min-height: 0; width: 16px; height: 16px; padding: 0; flex: none; }
+.tri select { min-height: 44px; border: 1px solid var(--chrome); border-radius: 999px; background: var(--blanc); padding: 0 34px 0 16px; font: inherit; font-size: 14px; color: var(--encre);
+  appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--encre-douce) 50%), linear-gradient(135deg, var(--encre-douce) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; cursor: pointer; }
+.entree__retirer { font-size: 12px; margin-top: 4px; color: var(--cognac); }

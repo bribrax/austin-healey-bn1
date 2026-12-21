@@ -1,5 +1,5 @@
 // Atelier : tableau de bord de l'état de la voiture + journal des interventions.
-import { echap, dateFr, quandFr } from "./util.js";
+import { echap, dateFr, quandFr, toast, confirmerSuppression } from "./util.js";
 
 export const COULEURS = {
   "D'origine": "#5A3820",
@@ -47,7 +47,9 @@ export function journal(sections, etats) {
     .sort((a, b) => (b.date || b.quand.slice(0, 10)).localeCompare(a.date || a.quand.slice(0, 10)) || b.quand.localeCompare(a.quand));
 }
 
-export function vueAtelier(vue, { sections, zones, etats, connecte }) {
+export function vueAtelier(vue, opts) {
+  const { sections, zones, etats, connecte, db } = opts;
+  const refaire = () => vueAtelier(vue, opts);
   const toutes = sections.flatMap((s) => s.pieces);
   const g = bilan(toutes, etats);
   const entrees = journal(sections, etats);
@@ -97,9 +99,30 @@ export function vueAtelier(vue, { sections, zones, etats, connecte }) {
               ${e.note ? `<p>${echap(e.note)}</p>` : ""}
               ${e.pieces.length > 1 ? `<details><summary>Voir les pièces</summary><ul class="journal__pieces">${e.pieces.slice(0, 200).map((p) => `<li><a href="#/section/${p.section.id}">${echap(p.nom)}</a> <span class="mono">· ${echap(p.section.nom)}</span></li>`).join("")}</ul></details>`
                 : `<p class="mono journal__meta"><a href="#/section/${e.pieces[0].section.id}">${echap(e.pieces[0].section.nom)}</a></p>`}
-              <p class="mono journal__meta">Saisi le ${echap(quandFr(e.quand))}${e.par ? " par " + echap(e.par) : ""}${e.date ? "" : " · sans date d'intervention"}</p>
+              <p class="mono journal__meta">Saisi le ${echap(quandFr(e.quand))}${e.par ? " par " + echap(e.par) : ""}${e.date ? "" : " · sans date d'intervention"}${connecte ? ` · <button class="lien-discret" data-retirer-j="${i}">Retirer</button>` : ""}</p>
             </div>
           </li>`).join("")}
       </ol>` : `<p class="info apparait" style="--i:14">${connecte ? "Aucune intervention pour l'instant : ouvrez une pièce, ou sélectionnez-en plusieurs, pour noter son état." : "Aucune intervention enregistrée pour l'instant."}</p>`}
     </section>`;
+
+  // Retirer une intervention du journal = l'enlever de l'historique de chacune de ses pièces
+  vue.querySelectorAll("[data-retirer-j]").forEach((bt) => bt.onclick = async () => {
+    const e = entrees[Number(bt.dataset.retirerJ)];
+    const quoi = e.pieces.length > 1 ? `l'intervention « ${e.etat} » sur ${e.pieces.length} pièces` : `l'intervention « ${e.etat} » sur ${e.pieces[0].nom}`;
+    if (!(await confirmerSuppression(quoi, { verbe: "Retirer" }))) return;
+    const avants = [];
+    try {
+      for (const p of e.pieces) {
+        const r = await db.retirerEntrees(p.id, new Set([e.quand]));
+        if (!r) continue;
+        avants.push([p.id, r.avant]);
+        if (r.apres) etats[p.id] = r.apres; else delete etats[p.id];
+      }
+      refaire();
+      toast("Intervention retirée du journal", { annuler: async () => {
+        for (const [id, avant] of avants) { await db.remettrePiece(id, avant); etats[id] = avant; }
+        toast("Intervention rétablie"); refaire();
+      } });
+    } catch (err) { alert(db.messageErreur(err)); refaire(); }
+  });
 }

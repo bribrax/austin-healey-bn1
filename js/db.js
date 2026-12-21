@@ -103,3 +103,24 @@ export async function lireMorceaux(id, parts) {
   const m = await Promise.all(Array.from({ length: parts }, (_, i) => getDoc(doc(db, "archives_fichiers", `${id}-${i}`))));
   return m.map((x) => (x.exists() ? x.data().data : ""));
 }
+
+/* Retirer des modifications d'une pièce : on enlève les entrées d'historique choisies
+   (repérées par leur horodatage) et l'état revient à la dernière entrée restante.
+   Sans entrée restante, la fiche est effacée. Renvoie l'état d'avant, pour « Annuler ». */
+export async function retirerEntrees(id, quands) {
+  const r = doc(db, "pieces", id);
+  const s = await getDoc(r);
+  if (!s.exists()) return null;
+  const avant = s.data();
+  const reste = (avant.historique || []).filter((h) => !quands.has(h.quand));
+  let apres = null;
+  if (!reste.length) await deleteDoc(r);
+  else {
+    const der = [...reste].sort((a, b) => b.quand.localeCompare(a.quand))[0];
+    apres = { etat: der.etat, date: der.date || "", note: der.note || "", majLe: der.quand, historique: reste };
+    await setDoc(r, apres);
+  }
+  return { avant, apres };
+}
+
+export const remettrePiece = (id, data) => setDoc(doc(db, "pieces", id), data);

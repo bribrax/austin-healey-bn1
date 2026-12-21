@@ -2,7 +2,7 @@
 // Routes : #/  ·  #/zone/<id>  ·  #/section/<id>  ·  #/planche/<code>[/<n>]
 //          #/chronologie  ·  #/archives  ·  #/trophees
 
-import { echap, dateFr, quandFr, mouvementReduit, toast } from "./util.js";
+import { echap, dateFr, quandFr, mouvementReduit, toast, confirmerSuppression } from "./util.js";
 import { vueChronologie } from "./chrono.js";
 import { vueArchives } from "./archives.js";
 import { vueTrophees } from "./trophees.js";
@@ -142,13 +142,29 @@ function vueZone(id) {
 
 let recherche = "";
 
+let tri = "ordre";
+const TRIS = [["ordre", "Ordre du Parts List"], ["repere", "Repère"], ["nom", "Désignation (A → Z)"], ["ref", "Référence"], ["etat", "État"], ["date", "Dernière intervention"]];
+const ORDRE_ETATS = ["Manquante", "À vérifier", "Restaurée", "Remplacée", "D'origine"];
+const cleRepere = (p) => { const m = (p.plate || "").match(/^([A-Z]+)(\d+)/); return m ? [m[1], Number(m[2])] : ["~", 0]; };
+function trier(liste) {
+  const l = [...liste];
+  const sur = (f) => l.sort((a, b) => f(a, b) || a.desc.localeCompare(b.desc, "fr"));
+  if (tri === "repere") sur((a, b) => { const [x, i] = cleRepere(a), [y, j] = cleRepere(b); return x.localeCompare(y) || i - j; });
+  else if (tri === "nom") sur(() => 0);
+  else if (tri === "ref") sur((a, b) => a.ref.localeCompare(b.ref, "fr", { numeric: true }));
+  else if (tri === "etat") sur((a, b) => { const r = (p) => { const e = etats[p.id]?.etat; return e ? ORDRE_ETATS.indexOf(e) : 99; }; return r(a) - r(b); });
+  else if (tri === "date") sur((a, b) => (etats[b.id]?.date || etats[b.id]?.majLe || "").localeCompare(etats[a.id]?.date || etats[a.id]?.majLe || ""));
+  return l;
+}
+
 function lignesPieces(s) {
   const q = recherche.trim().toLowerCase();
-  const visibles = s.pieces.filter((p) => (!masquerBN2 || !p.hors) &&
+  const filtres = s.pieces.filter((p) => (!masquerBN2 || !p.hors) &&
     (!q || p.desc.toLowerCase().includes(q) || p.ref.toLowerCase().replace(/\s/g, "").includes(q.replace(/\s/g, "")) || (p.plate || "").toLowerCase() === q));
+  const visibles = tri === "ordre" ? filtres : trier(filtres);
   let groupe = null, html = "";
   visibles.forEach((p) => {
-    if (p.groupe && p.groupe !== groupe) {
+    if (tri === "ordre" && p.groupe && p.groupe !== groupe) {
       groupe = p.groupe;
       html += `<div class="groupe mono"><span>${echap(groupe)}</span>${modeSelection ? `<button class="lien-discret" data-groupe="${encodeURIComponent(groupe)}">Tout le groupe</button>` : ""}</div>`;
     }
@@ -195,6 +211,7 @@ function vueSection(id) {
           <span class="sr">Rechercher une pièce</span>
           <input type="search" id="recherche" placeholder="Rechercher : nom, référence (1B 6208) ou repère (E4)" value="${echap(recherche)}">
         </label>
+        <label class="tri"><span class="sr">Trier par</span><select id="tri">${TRIS.map(([k, v]) => `<option value="${k}" ${k === tri ? "selected" : ""}>Trier : ${v}</option>`).join("")}</select></label>
         <label class="bascule"><input type="checkbox" id="bn2" ${masquerBN2 ? "checked" : ""}> Seulement les pièces de cette voiture</label>
         <button class="bouton" id="btn-selection" aria-pressed="${modeSelection}">${modeSelection ? "Terminer la sélection" : "Sélectionner plusieurs"}</button>
       </div>
@@ -245,6 +262,7 @@ function vueSection(id) {
   vue.querySelector("#btn-selection").onclick = () => { modeSelection = !modeSelection; selection.clear(); vueSection(id); };
   vue.querySelector("#recherche").oninput = (e) => { recherche = e.target.value; majListe(); };
   vue.querySelector("#bn2").onchange = (e) => { masquerBN2 = e.target.checked; majListe(); };
+  vue.querySelector("#tri").onchange = (e) => { tri = e.target.value; majListe(); };
   vue.querySelectorAll("[data-page]").forEach((b) => b.onclick = () => ouvrirPage(Number(b.dataset.page)));
   lierLignes(); majBarre();
 }
@@ -368,11 +386,32 @@ function remplirFiche(el, p, opts = {}) {
         <div class="entree">
           <div class="mono">${echap(quandFr(h.quand))}${h.par ? " · " + echap(h.par) : ""}${h.groupe > 1 ? ` · modification groupée (${h.groupe} pièces)` : ""}</div>
           <div>État : ${echap(h.etat)}${h.date ? " · intervention le " + echap(dateFr(h.date)) : ""}${h.note ? " · " + echap(h.note) : ""}</div>
+          ${editable ? `<button class="lien-discret entree__retirer" data-retirer="${echap(h.quand)}">Retirer cette modification</button>` : ""}
         </div>`).join("") : `<p>Aucune modification pour l'instant.</p>`}
+      ${editable && hist.length > 1 ? `<button class="lien-discret entree__retirer" data-effacer>Effacer toute la fiche</button>` : ""}
     </div>`;
 
   const fermer = el.querySelector("[data-fermer]");
   if (fermer) fermer.onclick = opts.fermer;
+  const retirer = async (quands, quoi) => {
+    if (!(await confirmerSuppression(quoi, { verbe: "Retirer" }))) return;
+    try {
+      const r = await db.retirerEntrees(p.id, quands);
+      if (!r) return;
+      if (r.apres) etats[p.id] = r.apres; else delete etats[p.id];
+      remplirFiche(el, p, opts); if (opts.apres) opts.apres();
+      toast(r.apres ? "Modification retirée" : "Fiche effacée", { annuler: async () => {
+        await db.remettrePiece(p.id, r.avant); etats[p.id] = r.avant;
+        toast("Fiche rétablie"); remplirFiche(el, p, opts); if (opts.apres) opts.apres();
+      } });
+    } catch (err) { alert(db.messageErreur(err)); }
+  };
+  el.querySelectorAll("[data-retirer]").forEach((b) => b.onclick = () => {
+    const h = hist.find((x) => x.quand === b.dataset.retirer);
+    retirer(new Set([b.dataset.retirer]), `la modification « ${h.etat}${h.date ? ", " + dateFr(h.date) : ""} »`);
+  });
+  const effacer = el.querySelector("[data-effacer]");
+  if (effacer) effacer.onclick = () => retirer(new Set(hist.map((h) => h.quand)), "toutes les modifications de cette pièce");
   const form = el.querySelector("[data-form]");
   if (form) form.onsubmit = async (e) => {
     e.preventDefault();
@@ -504,7 +543,7 @@ async function rendre() {
   else if (type === "archives") await vueArchives(vue, { db });
   else if (type === "trophees") await vueTrophees(vue, { db });
   else if (type === "carnet") await vueCarnet(vue, { db, sections, zones, etats });
-  else if (type === "atelier") vueAtelier(vue, { sections, zones, etats, connecte: db && db.estConnecte() });
+  else if (type === "atelier") vueAtelier(vue, { sections, zones, etats, connecte: db && db.estConnecte(), db, rafraichir: () => vueAtelier(vue, { sections, zones, etats, connecte: db && db.estConnecte(), db, rafraichir: null }) });
   else vueAccueil();
 }
 
