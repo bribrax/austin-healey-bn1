@@ -63,6 +63,19 @@ export async function mesures(db) {
 }
 
 export async function vueTrophees(vue, { db }) {
+  // Vitrine et mur des autocollants : réservés aux personnes connectées, comme les archives
+  if (!db || !db.estConnecte()) {
+    vue.innerHTML = `
+      <section class="section">
+        <p class="surtitre apparait">Trophées</p>
+        <h2 class="apparait" style="--i:1">La vitrine du carnet</h2>
+        <div class="prive apparait" style="--i:2">
+          <span class="prive__icone" aria-hidden="true">🔒</span>
+          <p><b>Les trophées sont privés.</b> La vitrine et le mur des autocollants ne s'ouvrent qu'après connexion, avec le bouton en haut de la page.</p>
+        </div>
+      </section>`;
+    return;
+  }
   const m = await mesures(db);
   const liste = TROPHEES.map((t) => ({ ...t, val: Math.min(m[t.mesure], t.cible), gagne: m[t.mesure] >= t.cible }));
   const gagnes = liste.filter((t) => t.gagne).length;
