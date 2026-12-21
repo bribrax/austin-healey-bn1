@@ -21,12 +21,13 @@ service cloud.firestore {
       allow read: if true;
       allow write: if estEditeur();
     }
+    // Archives privées : documents personnels, lisibles seulement par les éditeurs
     match /archives/{id} {
-      allow read: if true;
+      allow read: if estEditeur();
       allow write: if estEditeur();
     }
     match /archives_fichiers/{id} {
-      allow read: if true;
+      allow read: if estEditeur();
       allow write: if estEditeur();
     }
     match /stickers/{id} {

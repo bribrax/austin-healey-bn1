@@ -2,6 +2,7 @@
 // Les photos sont compressées dans le navigateur ; les PDF sont découpés en morceaux (voir db.js).
 import { echap, dateFr, toast, confirmerSuppression } from "./util.js";
 import { zoneDepot, deposer } from "./depot.js";
+import { ouvrirImport } from "./import.js";
 
 export const TYPES = ["Historique", "Entretien", "Souvenir", "Administratif", "Presse"];
 const PDF_MAX = 15 * 1024 * 1024;
@@ -69,6 +70,19 @@ const taille = (o) => o > 1e6 ? (o / 1e6).toFixed(1).replace(".", ",") + " Mo" :
 let filtre = "Tous";
 
 export async function vueArchives(vue, { db }) {
+  // Les archives sont privées : visibles seulement une fois connecté
+  if (!db || !db.estConnecte()) {
+    vue.innerHTML = `
+      <section class="section">
+        <p class="surtitre apparait">Archives</p>
+        <h2 class="apparait" style="--i:1">Tous les papiers, au même endroit</h2>
+        <div class="prive apparait" style="--i:2">
+          <span class="prive__icone" aria-hidden="true">🔒</span>
+          <p><b>Les archives sont privées.</b> Elles contiennent des documents personnels (permis, courriers, factures). Connectez-vous avec le bouton en haut de la page pour les consulter.</p>
+        </div>
+      </section>`;
+    return;
+  }
   let docs = [];
   if (db) { try { docs = await db.lister("archives"); } catch { /* lecture impossible */ } }
   docs.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
@@ -79,14 +93,15 @@ export async function vueArchives(vue, { db }) {
     <section class="section" id="zone-archives">
       <p class="surtitre apparait">Archives</p>
       <h2 class="apparait" style="--i:1">Tous les papiers, au même endroit</h2>
-      <p class="chapo apparait" style="--i:2">Factures, photos d'époque, pages du History Book, PDF de documents : tout rejoint le carnet.${connecte ? " Vous pouvez aussi glisser des fichiers directement sur cette page." : ""}</p>
+      <p class="chapo apparait" style="--i:2">Factures, photos d'époque, pages du History Book, PDF de documents : tout rejoint le carnet.${connecte ? " Vous pouvez aussi glisser des fichiers, ou un lot .zip, directement sur cette page." : ""}</p>
 
       <div class="filtres apparait" style="--i:3" role="group" aria-label="Filtrer par type">
         ${["Tous", ...TYPES].map((t) => `<button class="filtre" aria-pressed="${t === filtre}" data-filtre="${t}">${t}${t !== "Tous" ? ` <span class="mono">${docs.filter((d) => d.type === t).length}</span>` : ""}</button>`).join("")}
       </div>
 
       <div class="grille-archives">
-        ${connecte ? `<button class="carte-ajout apparait" style="--i:4" id="btn-ajout"><span aria-hidden="true">+</span>Ajouter un document<small>photo ou PDF</small></button>` : ""}
+        ${connecte ? `<button class="carte-ajout apparait" style="--i:4" id="btn-ajout"><span aria-hidden="true">+</span>Ajouter un document<small>photo ou PDF</small></button>
+        <label class="carte-ajout carte-ajout--lot apparait" style="--i:4"><input type="file" accept=".zip,application/zip" id="champ-lot" hidden><span aria-hidden="true">⇪</span>Importer un lot<small>fichier .zip préparé</small></label>` : ""}
         ${visibles.map((d, i) => `
           <button class="carte-archive apparait" style="--i:${i + 5}" data-ouvrir="${d.id}">
             <span class="carte-archive__img">
@@ -207,6 +222,8 @@ export async function vueArchives(vue, { db }) {
     form.fichier.dispatchEvent(new Event("change"));
     fenAjout.showModal();
   };
+  const champLot = vue.querySelector("#champ-lot");
+  if (champLot) champLot.onchange = () => { const f = champLot.files[0]; champLot.value = ""; if (f) ouvrirImport(f, { db, apres: () => vueArchives(vue, { db }) }); };
   const btnAjout = vue.querySelector("#btn-ajout");
   if (btnAjout) btnAjout.onclick = ouvrirAjout;
   vue.querySelector("#btn-annuler").onclick = () => fenAjout.close();
@@ -271,6 +288,7 @@ export async function vueArchives(vue, { db }) {
       e.preventDefault(); profondeur = 0; voile.hidden = true;
       const fi = e.dataTransfer.files[0];
       if (!fi) return;
+      if (/\.zip$/i.test(fi.name)) { ouvrirImport(fi, { db, apres: () => vueArchives(vue, { db }) }); return; }
       ouvrirAjout();
       deposer(form.fichier, fi);
     });

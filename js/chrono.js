@@ -28,7 +28,7 @@ export async function vueChronologie(vue, { db }) {
             <div class="frise__carte">
               <strong>${echap(e.titre)}</strong>
               ${e.texte ? `<p>${echap(e.texte)}</p>` : ""}
-              <span class="frise__meta mono">${e.fixe ? "Repère · " + echap(e.source) : "Ajouté par " + echap(e.par || "—")}</span>
+              <span class="frise__meta mono">${e.fixe ? "Repère · " + echap(e.source) : (e.source ? echap(e.source) + " · " : "") + "Ajouté par " + echap(e.par || "—")}</span>
               ${!e.fixe && connecte ? `<button class="lien-discret" data-suppr="${e.id}">Supprimer</button>` : ""}
             </div>
           </li>`).join("")}

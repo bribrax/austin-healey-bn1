@@ -557,3 +557,22 @@ body:has(.barre-action:not([hidden])) .pied { padding-bottom: 90px; }
 .teinte { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--t); margin-right: 5px; vertical-align: -1px; box-shadow: 0 0 0 1px var(--chrome); }
 .vignette--hors img { opacity: .4; filter: grayscale(1); }
 .vignette--hors .mono { color: var(--encre-douce); }
+
+/* ---------- Archives privées + import groupé ---------- */
+.prive { display: flex; gap: 14px; align-items: flex-start; max-width: 640px; margin-top: 18px; padding: 18px 20px;
+  background: var(--blanc); border: 1px solid var(--creme); border-radius: 14px; }
+.prive__icone { font-size: 22px; line-height: 1.2; }
+.prive p { margin: 0; line-height: 1.55; }
+.carte-ajout--lot { cursor: pointer; }
+.import { width: min(760px, calc(100vw - 32px)); }
+.import__titre { margin: 18px 0 6px; font-size: 14px; display: flex; gap: 8px; align-items: baseline; }
+.import__titre .mono { color: var(--encre-douce); font-weight: 400; font-size: 12px; }
+.import__liste { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow: auto; border: 1px solid var(--creme); border-radius: 10px; }
+.import__liste li + li { border-top: 1px solid var(--creme); }
+.import__liste label { display: flex; gap: 10px; align-items: flex-start; padding: 8px 12px; cursor: pointer; }
+.import__liste input { margin-top: 3px; accent-color: var(--cognac); }
+.import__liste span { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.import__liste small { color: var(--encre-douce); font-size: 12px; }
+.import .formulaire { border-top: 0; padding-top: 0; }
+.import .import__liste label { flex-direction: row; gap: 10px; font-size: 14px; color: var(--encre); }
+.import .import__liste input { min-height: 0; width: 16px; height: 16px; padding: 0; flex: none; }
