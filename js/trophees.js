@@ -1,5 +1,6 @@
 // Salle des trophées : une bibliothèque en bois, des coupes qui se colorent quand on les gagne.
-import { echap, mouvementReduit } from "./util.js";
+import { echap, mouvementReduit, dateFr } from "./util.js";
+import { TROPHEES_DEPUIS } from "./config.js";
 import { murHTML, lierMur } from "./stickers.js";
 
 export const TROPHEES = [
@@ -49,13 +50,15 @@ export async function mesures(db) {
   const sur = async (nom) => { try { return await db.lister(nom); } catch { return []; } };
   const [pieces, archives, chrono, stickers] = await Promise.all([sur("pieces"), sur("archives"), sur("chronologie"), sur("stickers")]);
   m.listeStickers = stickers;
-  m.stickers = stickers.length;
-  m.journal = new Set(pieces.flatMap((p) => (p.historique || []).map((h) => h.quand))).size;
-  const renseignees = pieces.filter((p) => p.etat);
+  // seul ce qui est ajouté depuis le jour du cadeau compte pour les trophées
+  const recent = (quand) => (quand || "") >= TROPHEES_DEPUIS;
+  m.stickers = stickers.filter((x) => recent(x.ajouteLe)).length;
+  m.journal = new Set(pieces.flatMap((p) => (p.historique || []).map((h) => h.quand)).filter(recent)).size;
+  const renseignees = pieces.filter((p) => p.etat && (p.historique || []).some((h) => recent(h.quand)));
   m.pieces = renseignees.length;
   m.plancheAD = renseignees.filter((p) => p.id.startsWith("AD-")).length;
-  m.archives = archives.length;
-  m.chrono = chrono.length;
+  m.archives = archives.filter((x) => recent(x.ajouteLe)).length;
+  m.chrono = chrono.filter((x) => recent(x.ajouteLe)).length;
   return m;
 }
 
@@ -72,7 +75,7 @@ export async function vueTrophees(vue, { db }) {
     <section class="section">
       <p class="surtitre apparait">Trophées</p>
       <h2 class="apparait" style="--i:1">La vitrine du carnet</h2>
-      <p class="chapo apparait" style="--i:2">${gagnes} trophée${gagnes > 1 ? "s" : ""} sur ${liste.length}. Chaque coupe prend ses couleurs quand l'objectif est atteint.</p>
+      <p class="chapo apparait" style="--i:2">${gagnes} trophée${gagnes > 1 ? "s" : ""} sur ${liste.length}. Chaque coupe prend ses couleurs quand l'objectif est atteint. Seul ce qui est ajouté depuis le ${dateFr(TROPHEES_DEPUIS)} compte.</p>
 
       <div class="bibliotheque apparait" style="--i:3">
         ${etageres.map((rang, r) => `
