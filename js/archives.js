@@ -1,6 +1,6 @@
 // Archives : photos et PDF, rangés dans Firestore (pas besoin de Firebase Storage ni du forfait Blaze).
 // Les photos sont compressées dans le navigateur ; les PDF sont découpés en morceaux (voir db.js).
-import { echap, dateFr, toast, confirmerSuppression } from "./util.js";
+import { echap, dateFr, toast, confirmerSuppression, prenom } from "./util.js";
 import { zoneDepot, deposer } from "./depot.js";
 import { ouvrirImport } from "./import.js";
 
@@ -78,7 +78,7 @@ export async function vueArchives(vue, { db }) {
         <h2 class="apparait" style="--i:1">Tous les papiers, au même endroit</h2>
         <div class="prive apparait" style="--i:2">
           <span class="prive__icone" aria-hidden="true">🔒</span>
-          <p><b>Les archives sont privées.</b> Elles contiennent des documents personnels (permis, courriers, factures). Connectez-vous avec le bouton en haut de la page pour les consulter.</p>
+          <p><b>Les archives sont privées.</b> Permis, courriers et factures ne s'ouvrent qu'après connexion, avec le bouton en haut de la page.</p>
         </div>
       </section>`;
     return;
@@ -93,7 +93,7 @@ export async function vueArchives(vue, { db }) {
     <section class="section" id="zone-archives">
       <p class="surtitre apparait">Archives</p>
       <h2 class="apparait" style="--i:1">Tous les papiers, au même endroit</h2>
-      <p class="chapo apparait" style="--i:2">Factures, photos d'époque, pages du History Book, PDF de documents : tout rejoint le carnet.${connecte ? " Vous pouvez aussi glisser des fichiers, ou un lot .zip, directement sur cette page." : ""}</p>
+      <p class="chapo apparait" style="--i:2">Factures, photos d'époque, lettres et recherches : toute son histoire de papier, réunie ici.</p>
 
       <div class="filtres apparait" style="--i:3" role="group" aria-label="Filtrer par type">
         ${["Tous", ...TYPES].map((t) => `<button class="filtre" aria-pressed="${t === filtre}" data-filtre="${t}">${t}${t !== "Tous" ? ` <span class="mono">${docs.filter((d) => d.type === t).length}</span>` : ""}</button>`).join("")}
@@ -157,7 +157,7 @@ export async function vueArchives(vue, { db }) {
       <div class="fenetre__texte">
         <span class="etiquette etiquette--${echap((d.type || "").toLowerCase())}">${echap(d.type)}</span>
         <h3>${echap(d.titre)}</h3>
-        <p class="mono">${echap(dateFr(d.date) || "Date inconnue")} · ajouté par ${echap(d.par || "—")}</p>
+        <p class="mono">${echap(dateFr(d.date) || "Date inconnue")} · ajouté par ${echap(prenom(d.par) || "—")}</p>
         ${pdf ? `<p class="mono">${echap(pdf.nom || "document.pdf")} · ${pdf.pages || "?"} page${pdf.pages > 1 ? "s" : ""} · ${taille(pdf.taille || 0)}</p>` : ""}
         ${d.description ? `<p>${echap(d.description)}</p>` : ""}
         ${pdf ? `<div class="actions actions--gauche">

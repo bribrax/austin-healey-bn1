@@ -46,7 +46,7 @@ export async function ouvrirImport(fichier, { db, apres }) {
   d.innerHTML = `
     <form method="dialog" class="formulaire">
       <h3>Importer un lot</h3>
-      <p class="info">Décochez ce que vous ne voulez pas ajouter. Ce qui est déjà dans le carnet est décoché.</p>
+      <p class="info">Tout est coché, sauf ce qui est déjà dans le carnet.</p>
       <h4 class="import__titre">Archives <span class="mono">${A.length}</span></h4>
       <ul class="import__liste">${A.map((a, i) => `
         <li><label><input type="checkbox" data-a="${i}" ${a.deja ? "" : "checked"}>

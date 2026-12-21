@@ -2,7 +2,7 @@
 // Routes : #/  ·  #/zone/<id>  ·  #/section/<id>  ·  #/planche/<code>[/<n>]
 //          #/chronologie  ·  #/archives  ·  #/trophees
 
-import { echap, dateFr, quandFr, mouvementReduit, toast, confirmerSuppression } from "./util.js";
+import { echap, dateFr, quandFr, mouvementReduit, toast, confirmerSuppression, prenom } from "./util.js";
 import { vueChronologie } from "./chrono.js";
 import { vueArchives } from "./archives.js";
 import { vueTrophees } from "./trophees.js";
@@ -64,7 +64,7 @@ function vueAccueil() {
       <div class="accueil__intro apparait">
         <p class="surtitre">Carnet d'archives</p>
         <h1>Austin-Healey 100</h1>
-        <p class="chapo">Série BN1, châssis L152 152, conduite à gauche. ${nb.toLocaleString("fr-CH")} pièces du Parts List d'origine, dont ${nbOk.toLocaleString("fr-CH")} correspondant à son châssis, ${Object.keys(planches).length} vues éclatées. Choisissez une partie de la voiture.</p>
+        <p class="chapo">Une BN1 sortie de Longbridge en février 1954, qui a toujours vécu en Suisse. Ses ${nbOk.toLocaleString("fr-CH")} pièces, partie par partie.</p>
       </div>
       <div class="planche apparait" style="--i:2" data-ref="VUE GÉNÉRALE">
         <div class="planche__zone" style="aspect-ratio: 1889 / 833">
@@ -82,16 +82,16 @@ function vueAccueil() {
           </a>`;
         }).join("")}
       </nav>
-      <section class="identite apparait" style="--i:12" aria-labelledby="titre-identite">
+      ${db && db.estConnecte() ? `<section class="identite apparait" style="--i:12" aria-labelledby="titre-identite">
         <div class="identite__tete">
           <p class="surtitre">Fiche d'usine</p>
           <h2 id="titre-identite">Telle qu'elle est sortie de Longbridge</h2>
-          <p class="chapo">D'après le certificat du British Motor Industry Heritage Trust (copie certifiée du registre d'usine, 2016).</p>
+          <p class="chapo">Ce que l'usine a noté à sa naissance, d'après le registre de Longbridge.</p>
         </div>
         <dl class="identite__grille">
           ${IDENTITE.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}
         </dl>
-      </section>
+      </section>` : ""}
     </section>`;
 }
 
@@ -284,7 +284,7 @@ function barreSelection({ tout, vider, terminer, apres }) {
       <span class="barre-action__boutons">
         ${tout ? `<button class="bouton bouton--petit" data-a="tout">Tout</button>` : ""}
         <button class="bouton bouton--petit" data-a="vider" ${n ? "" : "disabled"}>Vider</button>
-        <button class="bouton bouton--petit bouton--plein" data-a="modifier" ${n && connecte ? "" : "disabled"}>${connecte ? "Modifier" : "Connectez-vous"}</button>
+        <button class="bouton bouton--petit bouton--plein" data-a="modifier" ${n && connecte ? "" : "disabled"}>${connecte ? "Modifier" : "Connexion requise"}</button>
         <button class="bouton bouton--petit" data-a="terminer" aria-label="Terminer la sélection">✕</button>
       </span>
     </div>`;
@@ -362,7 +362,7 @@ function remplirFiche(el, p, opts = {}) {
       ${opts.fermer ? `<button class="bouton bouton--petit" data-fermer>Fermer</button>` : ""}
     </div>
     <h3>${echap(p.desc)}</h3>
-    ${p.hors ? `<p class="info info--alerte">Ne correspond pas à cette voiture (châssis 152152, moteur 1B/205972, caisse 1972) : ${echap(p.hors === "BN2" ? "pièce de la BN2" : p.hors === "Autre série" ? "montée sur " + (p.plage || "une autre série") : p.hors.toLowerCase())}.</p>` : p.plage ? `<p class="info">Montée sur ${echap(p.plage)} : concerne bien cette voiture.</p>` : ""}
+    ${p.hors ? `<p class="info info--alerte">Ne correspond pas à cette voiture : ${echap(p.hors === "BN2" ? "pièce de la BN2" : p.hors === "Autre série" ? "montée sur " + (p.plage || "une autre série") : p.hors.toLowerCase())}.</p>` : p.plage ? `<p class="info">Montée sur ${echap(p.plage)} : concerne bien cette voiture.</p>` : ""}
     <div class="cases">
       <div class="case"><small>Réf. Austin</small><b>${echap(p.ref)}</b></div>
       <div class="case"><small>Par voiture</small><b>${echap(p.qte || "—")}</b></div>
@@ -379,12 +379,12 @@ function remplirFiche(el, p, opts = {}) {
         <label>Date de l'intervention <input type="date" name="date" value="${echap(d.date || "")}"></label>
         <label>Note <textarea name="note" rows="3" placeholder="Ex. : pièce changée, fournisseur, garage…">${echap(d.note || "")}</textarea></label>
         <button class="bouton bouton--plein" type="submit">Enregistrer la modification</button>
-      </form>` : `<p class="info">${db ? "Connectez-vous pour modifier cette fiche." : "Mode lecture : la connexion n'est pas disponible."}</p>`}
+      </form>` : `<p class="info">${db ? "Connexion nécessaire pour modifier cette fiche." : "Mode lecture : la connexion n'est pas disponible."}</p>`}
     <div class="historique">
       <strong>Historique</strong>
       ${hist.length ? hist.map((h) => `
         <div class="entree">
-          <div class="mono">${echap(quandFr(h.quand))}${h.par ? " · " + echap(h.par) : ""}${h.groupe > 1 ? ` · modification groupée (${h.groupe} pièces)` : ""}</div>
+          <div class="mono">${echap(quandFr(h.quand))}${h.par ? " · " + echap(prenom(h.par)) : ""}${h.groupe > 1 ? ` · modification groupée (${h.groupe} pièces)` : ""}</div>
           <div>État : ${echap(h.etat)}${h.date ? " · intervention le " + echap(dateFr(h.date)) : ""}${h.note ? " · " + echap(h.note) : ""}</div>
           ${editable ? `<button class="lien-discret entree__retirer" data-retirer="${echap(h.quand)}">Retirer cette modification</button>` : ""}
         </div>`).join("") : `<p>Aucune modification pour l'instant.</p>`}
@@ -453,7 +453,7 @@ function vuePlanche(code, n) {
       <h2 class="apparait" style="--i:1">${echap(pl.titre || s.nom)}</h2>
       ${pieces.length && pieces.every((p) => p.hors) ? `<p class="info info--alerte apparait" style="--i:2">Cette planche concerne une autre série (${echap(pieces.find((p) => p.plage)?.plage || pieces[0].hors)}) : ses pièces ne correspondent pas au châssis 152152.</p>` : ""}
       <div class="outils outils--planche apparait" style="--i:2">
-        <p class="chapo" style="margin:0">${modeSelection ? "Touchez les numéros à ajouter à la sélection." : "Touchez un numéro du schéma pour ouvrir la fiche de la pièce."}</p>
+        <p class="chapo" style="margin:0">${modeSelection ? "Chaque numéro touché rejoint la sélection." : "Chaque numéro du schéma ouvre la fiche de sa pièce."}</p>
         <button class="bouton" id="btn-selection" aria-pressed="${modeSelection}">${modeSelection ? "Terminer la sélection" : "Sélectionner plusieurs"}</button>
       </div>
       <div class="planche apparait" style="--i:3;margin-top:24px" data-ref="PLANCHE ${code}">
@@ -565,7 +565,7 @@ async function demarrer() {
     db.surConnexion((u) => {
       afficherCompte(u);
       const [, type] = (location.hash || "").split("/");
-      if (["planche", "chronologie", "archives", "trophees", "carnet"].includes(type)) rendre();
+      if (["", "planche", "chronologie", "archives", "trophees", "carnet", "atelier"].includes(type)) rendre();
     });
   } catch (e) {
     console.warn("Firebase indisponible, mode lecture.", e);

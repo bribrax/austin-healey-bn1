@@ -75,7 +75,7 @@ export async function vueTrophees(vue, { db }) {
     <section class="section">
       <p class="surtitre apparait">Trophées</p>
       <h2 class="apparait" style="--i:1">La vitrine du carnet</h2>
-      <p class="chapo apparait" style="--i:2">${gagnes} trophée${gagnes > 1 ? "s" : ""} sur ${liste.length}. Chaque coupe prend ses couleurs quand l'objectif est atteint. Seul ce qui est ajouté depuis le ${dateFr(TROPHEES_DEPUIS)} compte.</p>
+      <p class="chapo apparait" style="--i:2">${gagnes} trophée${gagnes > 1 ? "s" : ""} sur ${liste.length}. Les coupes s'allument une à une, au fil de ce qui rejoint le carnet.</p>
 
       <div class="bibliotheque apparait" style="--i:3">
         ${etageres.map((rang, r) => `

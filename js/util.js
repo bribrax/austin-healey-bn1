@@ -9,6 +9,9 @@ export const mouvementReduit = () => matchMedia("(prefers-reduced-motion: reduce
 
 // Petit message en bas de l'écran
 // Petit message en bas de l'écran. Avec `annuler`, un lien « Annuler » souligné reste ~8 s.
+// « Brieuc Lamassiaude » -> « Brieuc » (les noms complets ne s'affichent pas en public)
+export const prenom = (n) => String(n || "").trim().split(/[\s@]/)[0];
+
 export function toast(texte, { annuler } = {}) {
   document.querySelectorAll(".toast").forEach((x) => x.remove());
   const t = document.createElement("div");
@@ -42,8 +45,8 @@ export function confirmerSuppression(quoi, { verbe = "Supprimer" } = {}) {
       d.innerHTML = n === 1
         ? `<h3>${verbe} ${echap(quoi)} ?</h3>
            <div class="actions"><button class="bouton" data-r="non">Annuler</button><button class="bouton bouton--danger" data-r="suite">${verbe}</button></div>`
-        : `<h3>Vous êtes sûr ?</h3>
-           <p>${echap(quoi.charAt(0).toUpperCase() + quoi.slice(1))} va disparaître du carnet. Vous pourrez encore annuler pendant quelques secondes.</p>
+        : `<h3>Vraiment ?</h3>
+           <p>${echap(quoi.charAt(0).toUpperCase() + quoi.slice(1))} va disparaître du carnet. Il restera quelques secondes pour annuler.</p>
            <div class="actions"><button class="bouton" data-r="non">Non, garder</button><button class="bouton bouton--danger" data-r="oui">Oui, ${verbe.toLowerCase()}</button></div>`;
       d.querySelector(n === 1 ? "[data-r=non]" : "[data-r=non]").focus();
     };

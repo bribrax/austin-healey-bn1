@@ -1,5 +1,5 @@
 // Carnet imprimable : tout le site en un livret, à enregistrer en PDF depuis la fenêtre d'impression.
-import { echap, dateFr, quandFr } from "./util.js";
+import { echap, dateFr, quandFr, prenom } from "./util.js";
 import { COULEURS, ORDRE, bilan, barre, journal } from "./atelier.js";
 import { REPERES } from "./chrono.js";
 import { TROPHEES, mesures } from "./trophees.js";
@@ -57,7 +57,7 @@ export async function vueCarnet(vue, { db, sections, zones, etats }) {
             <td class="mono">${echap(dateFr(e.date || e.quand.slice(0, 10)))}</td>
             <td><span class="etiquette-etat" style="--c:${COULEURS[e.etat] || "#B9B3A8"}">${echap(e.etat)}</span></td>
             <td>${noms.length > 1 ? `<b>${noms.length} pièces</b> : ` : ""}${echap(noms.slice(0, 8).join(", "))}${noms.length > 8 ? ` <i>et ${noms.length - 8} autres</i>` : ""}</td>
-            <td>${echap(e.note || "")}<div class="livret__meta mono">Saisi le ${echap(quandFr(e.quand))}${e.par ? " par " + echap(e.par) : ""}</div></td>
+            <td>${echap(e.note || "")}<div class="livret__meta mono">Saisi le ${echap(quandFr(e.quand))}${e.par ? " par " + echap(prenom(e.par)) : ""}</div></td>
           </tr>`;
         }).join("")}</tbody>
       </table>` : `<p class="info">Aucune intervention notée pour l'instant.</p>`,
@@ -116,7 +116,7 @@ export async function vueCarnet(vue, { db, sections, zones, etats }) {
     <section class="section carnet-ecran">
       <p class="surtitre apparait">Export</p>
       <h2 class="apparait" style="--i:1">Le carnet en PDF</h2>
-      <p class="chapo apparait" style="--i:2">Tout le carnet en un livret à imprimer ou à garder en PDF. Choisissez les parties, puis « Enregistrer en PDF » dans la fenêtre d'impression.</p>
+      <p class="chapo apparait" style="--i:2">Tout le carnet en un livret, à imprimer ou à garder en PDF.</p>
       <div class="carnet-outils apparait" style="--i:3">
         <div class="carnet-choix">${PARTIES.map(([k, nom]) => `<label><input type="checkbox" data-partie="${k}" ${choix[k] ? "checked" : ""}> ${nom}</label>`).join("")}</div>
         <button class="bouton bouton--plein" id="btn-imprimer">Imprimer / Enregistrer en PDF</button>

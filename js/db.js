@@ -21,7 +21,7 @@ export const surConnexion = (f) => { abonnes.push(f); f(utilisateur); };
 export const connecter = () => signInWithPopup(auth, new GoogleAuthProvider());
 export const deconnecter = () => signOut(auth);
 export const estConnecte = () => !!utilisateur;
-const signature = () => utilisateur ? (utilisateur.displayName || utilisateur.email) : "";
+const signature = () => utilisateur ? String(utilisateur.displayName || utilisateur.email || "").trim().split(/[\s@]/)[0] : "";
 
 // Message lisible quand les règles refusent l'écriture
 export const messageErreur = (e) =>
