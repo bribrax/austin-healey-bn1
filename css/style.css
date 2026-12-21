@@ -543,3 +543,17 @@ body:has(.barre-action:not([hidden])) .pied { padding-bottom: 90px; }
 .livret .etiquette-etat { white-space: nowrap; }
 .livret__table td:last-child { min-width: 120px; }
 @media print { .livret { background: #fff; } }
+.info--alerte { background: #F6E3DA; color: #6F2A14; }
+.anneau--hors { opacity: .45; border-style: dashed; }
+
+/* ---------- Fiche d'usine (accueil) ---------- */
+.identite { margin-top: 56px; padding: clamp(20px, 4vw, 36px); background: var(--blanc); border: 1px solid var(--creme); border-radius: 18px; }
+.identite__tete h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(24px, 3vw, 32px); margin: 4px 0 6px; }
+.identite__tete .chapo { margin: 0 0 20px; font-size: 15px; }
+.identite__grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0 28px; margin: 0; }
+.identite__grille div { padding: 12px 0; border-top: 1px solid var(--creme); }
+.identite__grille dt { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--cognac); margin-bottom: 4px; }
+.identite__grille dd { margin: 0; font-size: 15px; line-height: 1.45; }
+.teinte { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--t); margin-right: 5px; vertical-align: -1px; box-shadow: 0 0 0 1px var(--chrome); }
+.vignette--hors img { opacity: .4; filter: grayscale(1); }
+.vignette--hors .mono { color: var(--encre-douce); }

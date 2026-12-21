@@ -31,7 +31,7 @@ export async function vueCarnet(vue, { db, sections, zones, etats }) {
   const entrees = journal(sections, etats);
   const g = bilan(sections.flatMap((s) => s.pieces), etats);
   const trophees = TROPHEES.map((t) => ({ ...t, val: Math.min(m[t.mesure] || 0, t.cible) })).map((t) => ({ ...t, gagne: t.val >= t.cible }));
-  const renseignees = sections.map((s) => ({ s, pieces: s.pieces.filter((p) => !p.bn2 && etats[p.id]?.etat) })).filter((x) => x.pieces.length);
+  const renseignees = sections.map((s) => ({ s, pieces: s.pieces.filter((p) => !p.hors && etats[p.id]?.etat) })).filter((x) => x.pieces.length);
   const aujourdhui = new Date().toLocaleDateString("fr-CH", { day: "numeric", month: "long", year: "numeric" });
 
   const blocs = {

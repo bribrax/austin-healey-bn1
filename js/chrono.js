@@ -3,6 +3,8 @@ import { echap, dateFr, toast, confirmerSuppression } from "./util.js";
 
 export const REPERES = [
   { date: "1953-05", titre: "Début de production des BN1", texte: "La série commence au châssis 138031 pour la conduite à gauche (BN.1L).", source: "Parts List, Vehicle Data", fixe: true },
+  { date: "1954-02-18", titre: "Sortie d'usine", texte: "Châssis BN1-L/152152, moteur 1B/205972. Noire, intérieur rouge, capote noire, conduite à gauche. Destinée à Erwin Lutz AG, Zurich (date d'expédition non enregistrée).", source: "Certificat BMIHT", fixe: true },
+  { date: "2016-06-07", titre: "Certificat du Heritage Trust", texte: "Copie certifiée du registre d'usine délivrée par le British Motor Industry Heritage Trust (n° 2016/2376).", source: "Certificat BMIHT", fixe: true },
   { date: "1955-08", titre: "Les BN2 prennent le relais", texte: "Fin de la série BN1 : les BN2 démarrent au numéro 228047.", source: "Parts List, Vehicle Data", fixe: true }
 ];
 
@@ -17,7 +19,7 @@ export async function vueChronologie(vue, { db }) {
     <section class="section">
       <p class="surtitre apparait">Chronologie</p>
       <h2 class="apparait" style="--i:1">Sa vie, depuis l'usine</h2>
-      <p class="chapo apparait" style="--i:2">Châssis 152152 : une BN1L sortie entre les deux repères ci-dessous. Chaque date retrouvée vient s'ajouter à la ligne du temps.</p>
+      <p class="chapo apparait" style="--i:2">Châssis 152152 : une BN1L sortie de l'usine le 18 février 1954. Chaque date retrouvée vient s'ajouter à la ligne du temps.</p>
 
       <ol class="frise">
         ${tous.map((e, i) => `

@@ -18,7 +18,8 @@ let sections = [];        // catalogue complet (Parts List)
 let planches = {};        // vues éclatées interactives
 const etats = {};         // id de pièce -> fiche Firestore
 let etatsCharges = false;
-let masquerBN2 = true;
+let masquerBN2 = true;   // « Seulement les pièces de cette voiture » : masque BN2 et autres séries
+const badge = (p) => p.hors ? ` <span class="badge" title="${echap(p.plage || "")}">${echap(p.hors)}</span>` : "";
 let modeSelection = false;     // sélection multiple pour modifier plusieurs pièces d'un coup
 const selection = new Set();
 
@@ -57,12 +58,13 @@ function afficherCompte(u) {
 
 function vueAccueil() {
   const nb = sections.reduce((t, s) => t + s.pieces.length, 0);
+  const nbOk = sections.reduce((t, s) => t + s.pieces.filter((p) => !p.hors).length, 0);
   vue.innerHTML = `
     <section class="accueil">
       <div class="accueil__intro apparait">
         <p class="surtitre">Carnet d'archives</p>
         <h1>Austin-Healey 100</h1>
-        <p class="chapo">Série BN1, châssis L152 152, conduite à gauche. ${nb.toLocaleString("fr-CH")} pièces du Parts List d'origine, ${Object.keys(planches).length} vues éclatées. Choisissez une partie de la voiture.</p>
+        <p class="chapo">Série BN1, châssis L152 152, conduite à gauche. ${nb.toLocaleString("fr-CH")} pièces du Parts List d'origine, dont ${nbOk.toLocaleString("fr-CH")} correspondant à son châssis, ${Object.keys(planches).length} vues éclatées. Choisissez une partie de la voiture.</p>
       </div>
       <div class="planche apparait" style="--i:2" data-ref="VUE GÉNÉRALE">
         <div class="planche__zone" style="aspect-ratio: 1889 / 833">
@@ -80,8 +82,31 @@ function vueAccueil() {
           </a>`;
         }).join("")}
       </nav>
+      <section class="identite apparait" style="--i:12" aria-labelledby="titre-identite">
+        <div class="identite__tete">
+          <p class="surtitre">Fiche d'usine</p>
+          <h2 id="titre-identite">Telle qu'elle est sortie de Longbridge</h2>
+          <p class="chapo">D'après le certificat du British Motor Industry Heritage Trust (copie certifiée du registre d'usine, 2016).</p>
+        </div>
+        <dl class="identite__grille">
+          ${IDENTITE.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}
+        </dl>
+      </section>
     </section>`;
 }
+
+const IDENTITE = [
+  ["Châssis", "<span class=\"mono\">BN1-L/152152</span>"],
+  ["Moteur", "<span class=\"mono\">1B/205972</span>"],
+  ["Caisse", "<span class=\"mono\">1972</span>"],
+  ["Fabrication", "18 février 1954"],
+  ["Version", "Conduite à gauche, export"],
+  ["Livrée à", "Erwin Lutz AG, Zurich"],
+  ["Couleurs d'origine", "<span class=\"teinte\" style=\"--t:#151515\"></span>Carrosserie noire · <span class=\"teinte\" style=\"--t:#8E1F1A\"></span>intérieur rouge · capote noire"],
+  ["Équipements d'usine", "Circuit 12 V, pneus 590 × 15, compteur Smiths en miles/h, chauffage, carburateurs SU H4"],
+  ["Pont arrière", "Rapport 8/33 (couple conique)"],
+  ["Autres numéros", "Allumeur 3H2312 · dynamo C45PV5 · démarreur M418G"]
+];
 
 /* ---------- Niveau 2 : une zone ---------- */
 
@@ -119,7 +144,7 @@ let recherche = "";
 
 function lignesPieces(s) {
   const q = recherche.trim().toLowerCase();
-  const visibles = s.pieces.filter((p) => (!masquerBN2 || !p.bn2) &&
+  const visibles = s.pieces.filter((p) => (!masquerBN2 || !p.hors) &&
     (!q || p.desc.toLowerCase().includes(q) || p.ref.toLowerCase().replace(/\s/g, "").includes(q.replace(/\s/g, "")) || (p.plate || "").toLowerCase() === q));
   let groupe = null, html = "";
   visibles.forEach((p) => {
@@ -130,7 +155,7 @@ function lignesPieces(s) {
     const e = etats[p.id];
     html += `<button class="ligne-piece ${modeSelection ? "ligne-piece--choix" : ""}" data-id="${p.id}" ${modeSelection ? `aria-pressed="${selection.has(p.id)}"` : ""}>
       <span class="mono">${modeSelection ? `<span class="coche" aria-hidden="true"></span>` : ""}${p.plate ? echap(p.plate) : ""}</span>
-      <span>${echap(p.desc)}${p.bn2 ? ` <span class="badge">BN2</span>` : ""}${e?.etat ? `<span class="etat-pastille" title="${echap(e.etat)}"></span>` : ""}</span>
+      <span>${echap(p.desc)}${badge(p)}${e?.etat ? `<span class="etat-pastille" title="${echap(e.etat)}"></span>` : ""}</span>
       <span class="mono qte">${echap(p.qte || "")}</span>
       <span class="mono">${echap(p.ref)}</span>
     </button>`;
@@ -154,9 +179,9 @@ function vueSection(id) {
       ${(s.planches.length || s.schemas.length) ? `
         <div class="bande-planches apparait" style="--i:3">
           ${s.planches.map((c) => `
-            <a class="vignette" href="#/planche/${c}">
+            <a class="vignette ${s.pieces.some((p) => lettres(p.plate) === c && !p.hors) ? "" : "vignette--hors"}" href="#/planche/${c}">
               <img src="${planches[c].image}" alt="" loading="lazy">
-              <span><span class="mono">Planche ${c} · ${s.pieces.filter((p) => !p.bn2 && lettres(p.plate) === c).length} pièces</span><b>${echap(planches[c].titre || "Vue éclatée")}</b></span>
+              <span><span class="mono">Planche ${c} · ${((n) => n ? `${n} pièce${n > 1 ? "s" : ""}` : "Autre série")(s.pieces.filter((p) => !p.hors && lettres(p.plate) === c).length)}</span><b>${echap(planches[c].titre || "Vue éclatée")}</b></span>
             </a>`).join("")}
           ${s.schemas.map((p) => `
             <button class="vignette" data-page="${p}">
@@ -170,7 +195,7 @@ function vueSection(id) {
           <span class="sr">Rechercher une pièce</span>
           <input type="search" id="recherche" placeholder="Rechercher : nom, référence (1B 6208) ou repère (E4)" value="${echap(recherche)}">
         </label>
-        <label class="bascule"><input type="checkbox" id="bn2" ${masquerBN2 ? "checked" : ""}> Masquer les pièces BN2</label>
+        <label class="bascule"><input type="checkbox" id="bn2" ${masquerBN2 ? "checked" : ""}> Seulement les pièces de cette voiture</label>
         <button class="bouton" id="btn-selection" aria-pressed="${modeSelection}">${modeSelection ? "Terminer la sélection" : "Sélectionner plusieurs"}</button>
       </div>
       <p class="compteur mono" id="compteur">${n} pièce${n > 1 ? "s" : ""}</p>
@@ -319,7 +344,7 @@ function remplirFiche(el, p, opts = {}) {
       ${opts.fermer ? `<button class="bouton bouton--petit" data-fermer>Fermer</button>` : ""}
     </div>
     <h3>${echap(p.desc)}</h3>
-    ${p.bn2 ? `<p class="info">Pièce indiquée pour la BN2 : vérifier qu'elle concerne bien cette voiture.</p>` : ""}
+    ${p.hors ? `<p class="info info--alerte">Ne correspond pas à cette voiture (châssis 152152, moteur 1B/205972, caisse 1972) : ${echap(p.hors === "BN2" ? "pièce de la BN2" : p.hors === "Autre série" ? "montée sur " + (p.plage || "une autre série") : p.hors.toLowerCase())}.</p>` : p.plage ? `<p class="info">Montée sur ${echap(p.plage)} : concerne bien cette voiture.</p>` : ""}
     <div class="cases">
       <div class="case"><small>Réf. Austin</small><b>${echap(p.ref)}</b></div>
       <div class="case"><small>Par voiture</small><b>${echap(p.qte || "—")}</b></div>
@@ -379,7 +404,7 @@ function vuePlanche(code, n) {
   const pieces = s.pieces.filter((p) => lettres(p.plate) === code).sort((a, b) => numero(a.plate) - numero(b.plate));
   const nums = [...new Set(pl.reperes.map((r) => r.n))];
   const choisi = Number(n) || (pieces[0] ? numero(pieces[0].plate) : nums[0]);
-  const duNumero = pieces.filter((p) => numero(p.plate) === choisi);
+  const duNumero = pieces.filter((p) => numero(p.plate) === choisi).sort((a, b) => !!a.hors - !!b.hors);
   const sel = duNumero[0];
 
   vue.innerHTML = `
@@ -387,6 +412,7 @@ function vuePlanche(code, n) {
     <section class="section">
       <p class="surtitre apparait">${echap(s.nom)} · Planche ${code} · Parts List p. ${pl.page}</p>
       <h2 class="apparait" style="--i:1">${echap(pl.titre || s.nom)}</h2>
+      ${pieces.length && pieces.every((p) => p.hors) ? `<p class="info info--alerte apparait" style="--i:2">Cette planche concerne une autre série (${echap(pieces.find((p) => p.plage)?.plage || pieces[0].hors)}) : ses pièces ne correspondent pas au châssis 152152.</p>` : ""}
       <div class="outils outils--planche apparait" style="--i:2">
         <p class="chapo" style="margin:0">${modeSelection ? "Touchez les numéros à ajouter à la sélection." : "Touchez un numéro du schéma pour ouvrir la fiche de la pièce."}</p>
         <button class="bouton" id="btn-selection" aria-pressed="${modeSelection}">${modeSelection ? "Terminer la sélection" : "Sélectionner plusieurs"}</button>
@@ -395,9 +421,9 @@ function vuePlanche(code, n) {
         <div class="planche__zone" style="aspect-ratio:${pl.ratio}">
           <img src="${pl.image}" alt="Vue éclatée, planche ${code}">
           ${pl.reperes.map((r) => {
-            const a = pieces.find((p) => numero(p.plate) === r.n);
+            const a = pieces.find((p) => numero(p.plate) === r.n && !p.hors) || pieces.find((p) => numero(p.plate) === r.n);
             const pris = modeSelection ? pieces.some((p) => numero(p.plate) === r.n && selection.has(p.id)) : r.n === choisi;
-            return `<button class="anneau ${a ? "" : "anneau--vide"} ${modeSelection ? "anneau--choix" : ""}" data-n="${r.n}" style="left:${r.x}%;top:${r.y}%" aria-label="Repère ${code}${r.n}${a ? " : " + echap(a.desc) : ""}" aria-pressed="${pris}"></button>`;
+            return `<button class="anneau ${a ? "" : "anneau--vide"} ${a && a.hors ? "anneau--hors" : ""} ${modeSelection ? "anneau--choix" : ""}" data-n="${r.n}" style="left:${r.x}%;top:${r.y}%" aria-label="Repère ${code}${r.n}${a ? " : " + echap(a.desc) : ""}" aria-pressed="${pris}"></button>`;
           }).join("")}
         </div>
       </div>
@@ -406,12 +432,12 @@ function vuePlanche(code, n) {
           ${pieces.map((p) => `
             <button class="ligne-piece ligne-piece--planche ${modeSelection ? "ligne-piece--choix" : ""}" data-n="${numero(p.plate)}" data-id="${p.id}" aria-pressed="${modeSelection ? selection.has(p.id) : sel && p.id === sel.id}">
               <span class="mono">${modeSelection ? `<span class="coche" aria-hidden="true"></span>` : ""}${echap(p.plate)}</span>
-              <span>${echap(p.desc)}${p.bn2 ? ` <span class="badge">BN2</span>` : ""}${etats[p.id]?.etat ? `<span class="etat-pastille"></span>` : ""}</span>
+              <span>${echap(p.desc)}${badge(p)}${etats[p.id]?.etat ? `<span class="etat-pastille"></span>` : ""}</span>
               <span class="mono">${echap(p.ref)}</span>
             </button>`).join("") || `<p class="info">Les pièces de cette planche n'ont pas pu être lues automatiquement.</p>`}
         </div>
         <div class="colonne-fiche">
-          ${duNumero.length > 1 ? `<div class="variantes" role="group" aria-label="Variantes du repère">${duNumero.map((p, i) => `<button class="filtre" data-var="${p.id}" aria-pressed="${i === 0}">${echap(p.ref)}${p.bn2 ? " · BN2" : ""}</button>`).join("")}</div>` : ""}
+          ${duNumero.length > 1 ? `<div class="variantes" role="group" aria-label="Variantes du repère">${duNumero.map((p, i) => `<button class="filtre" data-var="${p.id}" aria-pressed="${i === 0}">${echap(p.ref)}${p.hors ? " · " + echap(p.hors) : ""}</button>`).join("")}</div>` : ""}
           <article class="fiche" id="fiche">${sel ? "" : `<p class="info">Aucune pièce lue pour le repère ${code}${choisi}. Consultez la page d'origine.</p>`}</article>
         </div>
       </div>
@@ -424,7 +450,7 @@ function vuePlanche(code, n) {
     <div class="barre-action" id="barre" hidden></div>`;
 
   const majBarre = () => barreSelection({
-    tout: () => { pieces.filter((p) => !p.bn2).forEach((p) => selection.add(p.id)); vuePlanche(code, choisi); },
+    tout: () => { pieces.filter((p) => !p.hors).forEach((p) => selection.add(p.id)); vuePlanche(code, choisi); },
     vider: () => { selection.clear(); vuePlanche(code, choisi); },
     terminer: () => { modeSelection = false; selection.clear(); vuePlanche(code, choisi); },
     apres: () => { modeSelection = false; selection.clear(); vuePlanche(code, choisi); }
@@ -433,7 +459,7 @@ function vuePlanche(code, n) {
   if (modeSelection) {
     // Un numéro du schéma = toutes ses variantes BN1 (les BN2 se choisissent dans la liste)
     vue.querySelectorAll(".anneau").forEach((b) => b.onclick = () => {
-      const ids = pieces.filter((p) => numero(p.plate) === Number(b.dataset.n) && !p.bn2).map((p) => p.id);
+      const ids = pieces.filter((p) => numero(p.plate) === Number(b.dataset.n) && !p.hors).map((p) => p.id);
       if (!ids.length) return;
       const tous = ids.every((id) => selection.has(id));
       ids.forEach((id) => tous ? selection.delete(id) : selection.add(id));

@@ -10,12 +10,12 @@ export const COULEURS = {
 };
 export const ORDRE = ["D'origine", "Restaurée", "Remplacée", "À vérifier", "Manquante"];
 
-// Compte les états d'une liste de pièces (les pièces BN2 ne comptent pas)
+// Compte les états d'une liste de pièces (les pièces BN2 ou d'une autre série ne comptent pas)
 export function bilan(pieces, etats) {
   const c = Object.fromEntries(ORDRE.map((e) => [e, 0]));
   let total = 0;
   pieces.forEach((p) => {
-    if (p.bn2) return;
+    if (p.hors) return;
     total++;
     const e = etats[p.id]?.etat;
     if (e && e in c) c[e]++;
