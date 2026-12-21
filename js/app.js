@@ -156,7 +156,7 @@ function vueSection(id) {
           ${s.planches.map((c) => `
             <a class="vignette" href="#/planche/${c}">
               <img src="${planches[c].image}" alt="" loading="lazy">
-              <span><span class="mono">Planche ${c}</span><b>Vue éclatée interactive</b></span>
+              <span><span class="mono">Planche ${c} · ${s.pieces.filter((p) => !p.bn2 && lettres(p.plate) === c).length} pièces</span><b>${echap(planches[c].titre || "Vue éclatée")}</b></span>
             </a>`).join("")}
           ${s.schemas.map((p) => `
             <button class="vignette" data-page="${p}">
@@ -383,10 +383,10 @@ function vuePlanche(code, n) {
   const sel = duNumero[0];
 
   vue.innerHTML = `
-    ${ariane([{ nom: "La voiture", href: "#/" }, { nom: z.nom, href: `#/zone/${z.id}` }, { nom: s.nom, href: `#/section/${s.id}` }, { nom: `Planche ${code}` }])}
+    ${ariane([{ nom: "La voiture", href: "#/" }, { nom: z.nom, href: `#/zone/${z.id}` }, { nom: s.nom, href: `#/section/${s.id}` }, { nom: pl.titre || `Planche ${code}` }])}
     <section class="section">
-      <p class="surtitre apparait">Planche ${code} · Parts List p. ${pl.page}</p>
-      <h2 class="apparait" style="--i:1">${echap(s.nom)}</h2>
+      <p class="surtitre apparait">${echap(s.nom)} · Planche ${code} · Parts List p. ${pl.page}</p>
+      <h2 class="apparait" style="--i:1">${echap(pl.titre || s.nom)}</h2>
       <div class="outils outils--planche apparait" style="--i:2">
         <p class="chapo" style="margin:0">${modeSelection ? "Touchez les numéros à ajouter à la sélection." : "Touchez un numéro du schéma pour ouvrir la fiche de la pièce."}</p>
         <button class="bouton" id="btn-selection" aria-pressed="${modeSelection}">${modeSelection ? "Terminer la sélection" : "Sélectionner plusieurs"}</button>
