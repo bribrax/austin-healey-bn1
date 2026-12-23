@@ -580,3 +580,6 @@ body:has(.barre-action:not([hidden])) .pied { padding-bottom: 90px; }
   appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--encre-douce) 50%), linear-gradient(135deg, var(--encre-douce) 50%, transparent 50%);
   background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; cursor: pointer; }
 .entree__retirer { font-size: 12px; margin-top: 4px; color: var(--cognac); }
+.anecdote { max-width: 760px; margin: 14px 0 18px; padding: 16px 20px; background: var(--blanc); border: 1px solid var(--creme); border-radius: 14px; }
+.anecdote .surtitre { margin: 0 0 6px; }
+.anecdote p:last-child { margin: 0; line-height: 1.6; font-size: 15px; }

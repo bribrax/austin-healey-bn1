@@ -451,6 +451,7 @@ function vuePlanche(code, n) {
     <section class="section">
       <p class="surtitre apparait">${echap(s.nom)} · Planche ${code} · Parts List p. ${pl.page}</p>
       <h2 class="apparait" style="--i:1">${echap(pl.titre || s.nom)}</h2>
+      ${pl.anecdote ? `<aside class="anecdote apparait" style="--i:2"><p class="surtitre">L'histoire de cette pièce</p><p>${echap(pl.anecdote)}</p></aside>` : ""}
       ${pieces.length && pieces.every((p) => p.hors) ? `<p class="info info--alerte apparait" style="--i:2">Cette planche concerne une autre série (${echap(pieces.find((p) => p.plage)?.plage || pieces[0].hors)}) : ses pièces ne correspondent pas au châssis 152152.</p>` : ""}
       <div class="outils outils--planche apparait" style="--i:2">
         <p class="chapo" style="margin:0">${modeSelection ? "Chaque numéro touché rejoint la sélection." : "Chaque numéro du schéma ouvre la fiche de sa pièce."}</p>

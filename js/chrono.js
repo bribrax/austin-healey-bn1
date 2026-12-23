@@ -3,6 +3,7 @@ import { echap, dateFr, toast, confirmerSuppression, prenom } from "./util.js";
 
 export const REPERES = [
   { date: "1953-05", titre: "Début de production des BN1", texte: "La série commence au châssis 138031 pour la conduite à gauche (BN.1L).", source: "Parts List, Vehicle Data", fixe: true },
+  { date: "1952", titre: "Le cœur d'une Austin A90 Atlantic", texte: "Pour l'Austin-Healey 100, Donald Healey reprend le moteur et la boîte de l'Austin A90 Atlantic, une berline à levier de vitesses au volant. Il condamne la 1re, trop courte, et monte le levier au plancher : d'où la boîte « 3 vitesses » des BN1 et sa grille à l'envers.", source: "100 Register, Austin-Healey Club UK", fixe: true },
   { date: "1954-02-18", titre: "Sortie d'usine", texte: "Noire, intérieur rouge, capote noire, conduite à gauche. Destinée à Erwin Lutz AG, Zurich (date d'expédition non enregistrée).", source: "Certificat BMIHT", fixe: true },
   { date: "2016-06-07", titre: "Certificat du Heritage Trust", texte: "Copie certifiée du registre d'usine délivrée par le British Motor Industry Heritage Trust (n° 2016/2376).", source: "Certificat BMIHT", fixe: true },
   { date: "1955-08", titre: "Les BN2 prennent le relais", texte: "Fin de la série BN1 : les BN2 démarrent au numéro 228047.", source: "Parts List, Vehicle Data", fixe: true }
