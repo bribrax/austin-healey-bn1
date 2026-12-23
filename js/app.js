@@ -86,7 +86,7 @@ function vueAccueil() {
         <div class="identite__tete">
           <p class="surtitre">Fiche d'usine</p>
           <h2 id="titre-identite">Telle qu'elle est sortie de Longbridge</h2>
-          <p class="chapo">Ce que l'usine a noté à sa naissance, d'après le registre de Longbridge.</p>
+          <p class="chapo">Ce que l'usine a noté à sa naissance, d'après sa fiche de Longbridge.</p>
         </div>
         <dl class="identite__grille">
           ${IDENTITE.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}
@@ -103,7 +103,7 @@ const IDENTITE = [
   ["Version", "Conduite à gauche, export"],
   ["Livrée à", "Erwin Lutz AG, Zurich"],
   ["Couleurs d'origine", "<span class=\"teinte\" style=\"--t:#151515\"></span>Carrosserie noire · <span class=\"teinte\" style=\"--t:#8E1F1A\"></span>intérieur rouge · capote noire"],
-  ["Équipements d'usine", "Circuit 12 V, pneus 590 × 15, compteur Smiths en miles/h, chauffage, carburateurs SU H4"],
+  ["Équipements d'usine", "Circuit 12 V, roues à rayons 1B 8033 et pneus 5.90 × 15, pare-brise Lancegaye, compteur Smiths en miles/h, chauffage, carburateurs SU H4"],
   ["Pont arrière", "Rapport 8/33 (couple conique)"],
   ["Autres numéros", "Allumeur 3H2312 · dynamo C45PV5 · démarreur M418G"]
 ];
