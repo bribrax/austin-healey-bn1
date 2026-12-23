@@ -191,6 +191,7 @@ function vueSection(id) {
       <p class="surtitre apparait">${s.pieces.length} pièces</p>
       <h2 class="apparait" style="--i:1">${echap(s.nom)}</h2>
       <p class="chapo apparait" style="--i:2">${echap(s.desc)}</p>
+      ${s.anecdote ? `<aside class="anecdote apparait" style="--i:2"><p class="surtitre">Le saviez-vous ?</p><p>${echap(s.anecdote)}</p></aside>` : ""}
 
       ${(s.planches.length || s.schemas.length) ? `
         <div class="bande-planches apparait" style="--i:3">
