@@ -1,8 +1,8 @@
 // Archives : photos et PDF, rangés dans Firestore (pas besoin de Firebase Storage ni du forfait Blaze).
 // Les photos sont compressées dans le navigateur ; les PDF sont découpés en morceaux (voir db.js).
-import { echap, dateFr, toast, confirmerSuppression, prenom, fenetreModifier } from "./util.js";
-import { zoneDepot, deposer } from "./depot.js";
-import { ouvrirImport } from "./import.js";
+import { echap, dateFr, toast, confirmerSuppression, prenom, fenetreModifier } from "./util.js?v=202612261842";
+import { zoneDepot, deposer } from "./depot.js?v=202612261842";
+import { ouvrirImport } from "./import.js?v=202612261842";
 
 export const TYPES = ["Historique", "Entretien", "Souvenir", "Administratif", "Presse"];
 const PDF_MAX = 15 * 1024 * 1024;
@@ -31,7 +31,7 @@ export function compresser(source, max = 1400, qualite = 0.72) {
 let pdfjs = null;
 async function chargerPdfjs() {
   if (!pdfjs) {
-    pdfjs = await import("./vendor/pdf.min.mjs");
+    pdfjs = await import("./vendor/pdf.min.mjs?v=202612261842");
     pdfjs.GlobalWorkerOptions.workerSrc = new URL("./vendor/pdf.worker.min.mjs", import.meta.url).href;
   }
   return pdfjs;

@@ -1,7 +1,7 @@
 // Salle des trophées : une bibliothèque en bois, des coupes qui se colorent quand on les gagne.
-import { echap, mouvementReduit, dateFr } from "./util.js";
-import { TROPHEES_DEPUIS } from "./config.js";
-import { murHTML, lierMur } from "./stickers.js";
+import { echap, mouvementReduit, dateFr } from "./util.js?v=202612261842";
+import { TROPHEES_DEPUIS } from "./config.js?v=202612261842";
+import { murHTML, lierMur } from "./stickers.js?v=202612261842";
 
 export const TROPHEES = [
   // étagère 1 : la mécanique

@@ -1,9 +1,9 @@
 // Carnet imprimable : tout le site en un livret, à enregistrer en PDF depuis la fenêtre d'impression.
-import { echap, dateFr, quandFr, prenom } from "./util.js";
-import { COULEURS, ORDRE, bilan, barre, journal } from "./atelier.js";
-import { REPERES } from "./chrono.js";
-import { TROPHEES, mesures } from "./trophees.js";
-import { dessin } from "./stickers.js";
+import { echap, dateFr, quandFr, prenom } from "./util.js?v=202612261842";
+import { COULEURS, ORDRE, bilan, barre, journal } from "./atelier.js?v=202612261842";
+import { REPERES } from "./chrono.js?v=202612261842";
+import { TROPHEES, mesures } from "./trophees.js?v=202612261842";
+import { dessin } from "./stickers.js?v=202612261842";
 
 const PARTIES = [
   ["etat", "État de la voiture"],

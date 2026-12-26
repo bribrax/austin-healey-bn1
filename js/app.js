@@ -2,12 +2,12 @@
 // Routes : #/  ·  #/zone/<id>  ·  #/section/<id>  ·  #/planche/<code>[/<n>]
 //          #/chronologie  ·  #/archives  ·  #/trophees
 
-import { echap, dateFr, quandFr, mouvementReduit, toast, confirmerSuppression, prenom, fenetreModifier } from "./util.js";
-import { vueChronologie } from "./chrono.js";
-import { vueArchives } from "./archives.js";
-import { vueTrophees } from "./trophees.js";
-import { vueAtelier, bilan, barre } from "./atelier.js";
-import { vueCarnet } from "./carnet.js";
+import { echap, dateFr, quandFr, mouvementReduit, toast, confirmerSuppression, prenom, fenetreModifier } from "./util.js?v=202612261842";
+import { vueChronologie } from "./chrono.js?v=202612261842";
+import { vueArchives } from "./archives.js?v=202612261842";
+import { vueTrophees } from "./trophees.js?v=202612261842";
+import { vueAtelier, bilan, barre } from "./atelier.js?v=202612261842";
+import { vueCarnet } from "./carnet.js?v=202612261842";
 
 const vue = document.getElementById("vue");
 const compte = document.getElementById("compte");
@@ -589,7 +589,7 @@ function router() {
 async function demarrer() {
   [zones, { sections }, planches] = await Promise.all([chargerJSON("data/zones.json"), chargerJSON("data/catalogue.json"), chargerJSON("data/planches.json")]);
   try {
-    db = await import("./db.js");
+    db = await import("./db.js?v=202612261842");
     db.surConnexion((u) => {
       afficherCompte(u);
       const [, type] = (location.hash || "").split("/");

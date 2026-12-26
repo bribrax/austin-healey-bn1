@@ -1,5 +1,5 @@
 // Atelier : tableau de bord de l'état de la voiture + journal des interventions.
-import { echap, dateFr, quandFr, toast, confirmerSuppression, prenom, fenetreModifier } from "./util.js";
+import { echap, dateFr, quandFr, toast, confirmerSuppression, prenom, fenetreModifier } from "./util.js?v=202612261842";
 
 export const COULEURS = {
   "D'origine": "#5A3820",
