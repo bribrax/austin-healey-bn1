@@ -1,4 +1,4 @@
-// Souvenirs à bord : les photos de balades, de sorties et de moments avec la voiture.
+// Souvenirs de bord : les photos de balades, de sorties et de moments avec la voiture.
 // Privé comme les archives : visible seulement une fois connecté.
 // Les photos sont compressées dans le navigateur et rangées dans Firestore (collection « souvenirs »).
 import { echap, dateFr, toast, confirmerSuppression, prenom, fenetreModifier } from "./util.js?v=202612261848";
@@ -12,7 +12,7 @@ export async function vueSouvenirs(vue, { db }) {
   if (!db || !db.estConnecte()) {
     vue.innerHTML = `
       <section class="section">
-        <p class="surtitre apparait">Souvenirs à bord</p>
+        <p class="surtitre apparait">Souvenirs de bord</p>
         <h2 class="apparait" style="--i:1">Les moments passés avec elle</h2>
         <div class="prive apparait" style="--i:2">
           <span class="prive__icone" aria-hidden="true">🔒</span>
@@ -28,7 +28,7 @@ export async function vueSouvenirs(vue, { db }) {
 
   vue.innerHTML = `
     <section class="section souvenirs">
-      <p class="surtitre apparait">Souvenirs à bord</p>
+      <p class="surtitre apparait">Souvenirs de bord</p>
       <h2 class="apparait" style="--i:1">Les moments passés avec elle</h2>
       <p class="chapo apparait" style="--i:2">Balades, sorties, garages et rencontres : l'album de la voiture, une photo après l'autre.</p>
 
