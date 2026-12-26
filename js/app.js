@@ -2,12 +2,13 @@
 // Routes : #/  ·  #/zone/<id>  ·  #/section/<id>  ·  #/planche/<code>[/<n>]
 //          #/chronologie  ·  #/archives  ·  #/trophees
 
-import { echap, dateFr, quandFr, mouvementReduit, toast, confirmerSuppression, prenom, fenetreModifier } from "./util.js?v=202612261842";
-import { vueChronologie } from "./chrono.js?v=202612261842";
-import { vueArchives } from "./archives.js?v=202612261842";
-import { vueTrophees } from "./trophees.js?v=202612261842";
-import { vueAtelier, bilan, barre } from "./atelier.js?v=202612261842";
-import { vueCarnet } from "./carnet.js?v=202612261842";
+import { echap, dateFr, quandFr, mouvementReduit, toast, confirmerSuppression, prenom, fenetreModifier } from "./util.js?v=202612261848";
+import { vueChronologie } from "./chrono.js?v=202612261848";
+import { vueArchives } from "./archives.js?v=202612261848";
+import { vueTrophees } from "./trophees.js?v=202612261848";
+import { vueSouvenirs } from "./souvenirs.js?v=202612261848";
+import { vueAtelier, bilan, barre } from "./atelier.js?v=202612261848";
+import { vueCarnet } from "./carnet.js?v=202612261848";
 
 const vue = document.getElementById("vue");
 const compte = document.getElementById("compte");
@@ -556,7 +557,7 @@ function vuePlanche(code, n) {
 /* ---------- Routeur ---------- */
 
 function majNav(type) {
-  const actif = { carnet: "atelier", atelier: "atelier", chronologie: "chronologie", archives: "archives", trophees: "trophees" }[type] || "explorer";
+  const actif = { carnet: "atelier", atelier: "atelier", chronologie: "chronologie", archives: "archives", trophees: "trophees", souvenirs: "souvenirs" }[type] || "explorer";
   document.querySelectorAll(".nav a").forEach((a) => a.toggleAttribute("aria-current", a.dataset.nav === actif));
 }
 
@@ -570,6 +571,7 @@ async function rendre() {
   else if (type === "chronologie") await vueChronologie(vue, { db });
   else if (type === "archives") await vueArchives(vue, { db });
   else if (type === "trophees") await vueTrophees(vue, { db });
+  else if (type === "souvenirs") await vueSouvenirs(vue, { db });
   else if (type === "carnet") await vueCarnet(vue, { db, sections, zones, etats });
   else if (type === "atelier") vueAtelier(vue, { sections, zones, etats, connecte: db && db.estConnecte(), db, rafraichir: () => vueAtelier(vue, { sections, zones, etats, connecte: db && db.estConnecte(), db, rafraichir: null }) });
   else vueAccueil();
@@ -589,11 +591,11 @@ function router() {
 async function demarrer() {
   [zones, { sections }, planches] = await Promise.all([chargerJSON("data/zones.json"), chargerJSON("data/catalogue.json"), chargerJSON("data/planches.json")]);
   try {
-    db = await import("./db.js?v=202612261842");
+    db = await import("./db.js?v=202612261848");
     db.surConnexion((u) => {
       afficherCompte(u);
       const [, type] = (location.hash || "").split("/");
-      if (["", "planche", "chronologie", "archives", "trophees", "carnet", "atelier"].includes(type)) rendre();
+      if (["", "planche", "chronologie", "archives", "trophees", "souvenirs", "carnet", "atelier"].includes(type)) rendre();
     });
   } catch (e) {
     console.warn("Firebase indisponible, mode lecture.", e);

@@ -30,6 +30,11 @@ service cloud.firestore {
       allow read: if estEditeur();
       allow write: if estEditeur();
     }
+    // Souvenirs à bord : photos privées
+    match /souvenirs/{id} {
+      allow read: if estEditeur();
+      allow write: if estEditeur();
+    }
     match /stickers/{id} {
       allow read: if true;
       allow write: if estEditeur();

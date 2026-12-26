@@ -1,7 +1,7 @@
 // Mur des rallyes : un autocollant par événement (rallye, concours, sortie de club…).
-import { echap, dateFr, toast, confirmerSuppression } from "./util.js?v=202612261842";
-import { compresser } from "./archives.js?v=202612261842";
-import { zoneDepot } from "./depot.js?v=202612261842";
+import { echap, dateFr, toast, confirmerSuppression } from "./util.js?v=202612261848";
+import { compresser } from "./archives.js?v=202612261848";
+import { zoneDepot } from "./depot.js?v=202612261848";
 
 export const TYPES = ["Rallye", "Concours d'élégance", "Course de côte", "Sortie de club", "Salon", "Autre"];
 const FORMES = { plaque: "Plaque de rallye", rond: "Badge rond", ecusson: "Écusson" };

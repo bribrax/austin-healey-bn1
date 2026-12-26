@@ -589,3 +589,37 @@ body:has(.barre-action:not([hidden])) .pied { padding-bottom: 90px; }
 .confirmer .formulaire { border-top: 0; padding-top: 0; }
 .confirmer .bascule { flex-direction: row; align-items: flex-start; gap: 10px; font-size: 14px; color: var(--encre); }
 .confirmer .bascule input { width: 18px; height: 18px; min-height: 0; padding: 0; margin-top: 1px; flex: none; accent-color: var(--cognac); }
+
+/* ---------- Souvenirs à bord : album de polaroïds ---------- */
+.album { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 34px 26px; margin-top: 28px; padding: 8px 4px 20px; }
+.polaroid { display: flex; flex-direction: column; gap: 6px; padding: 12px 12px 14px; background: var(--blanc); border: 0; border-radius: 3px;
+  box-shadow: 0 1px 2px rgba(30,28,26,.12), 0 8px 22px rgba(30,28,26,.10); transform: rotate(var(--r, 0deg)); cursor: pointer; text-align: center;
+  transition: transform .25s ease, box-shadow .25s ease; font: inherit; color: var(--encre); }
+.polaroid:hover, .polaroid:focus-visible { transform: rotate(0deg) translateY(-4px) scale(1.02); box-shadow: 0 2px 4px rgba(30,28,26,.14), 0 16px 34px rgba(30,28,26,.16); }
+.polaroid__photo { display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; background: var(--creme); }
+.polaroid__photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.polaroid__legende { font-family: "Caveat", "Segoe Print", cursive; font-size: 22px; line-height: 1.15; min-height: 26px; padding: 4px 2px 0; }
+.polaroid__meta { font-size: 11px; color: var(--encre-douce); }
+.polaroid--ajout .polaroid__photo { border: 2px dashed var(--chrome); background: var(--papier); font-size: 44px; color: var(--cognac); }
+.polaroid--ajout { transform: rotate(-1.2deg); }
+.apercus { display: flex; gap: 8px; flex-wrap: wrap; }
+.apercus img { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; }
+.visionneuse { width: min(1000px, calc(100vw - 24px)); padding: 16px; background: var(--encre); color: var(--blanc); }
+.visionneuse__photo { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.visionneuse__photo img { width: 100%; max-height: 70vh; object-fit: contain; border-radius: 6px; }
+.visionneuse__photo figcaption { display: flex; flex-direction: column; gap: 2px; }
+.visionneuse__photo strong { font-family: "Caveat", cursive; font-size: 28px; font-weight: 500; }
+.visionneuse__photo .mono { font-size: 12px; color: var(--chrome); }
+.visionneuse__barre { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.visionneuse__barre .mono { font-size: 13px; color: var(--chrome); }
+.visionneuse__espace { flex: 1; }
+.visionneuse .bouton:not(.bouton--plein) { background: transparent; color: var(--blanc); border-color: rgba(255,253,248,.4); }
+.visionneuse .bouton--plein { background: var(--blanc); color: var(--encre); border-color: var(--blanc); }
+@media (max-width: 560px) { .album { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; } .polaroid { padding: 8px 8px 10px; } .polaroid__legende { font-size: 18px; } }
+
+/* Menu : défile horizontalement sur téléphone (6 onglets) */
+@media (max-width: 720px) {
+  .nav { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; gap: 14px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav a { flex: none; white-space: nowrap; }
+}

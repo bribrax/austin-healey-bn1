@@ -1,5 +1,5 @@
 // Import groupé : un .zip préparé (manifest.json + fichiers) ajoute d'un coup archives, événements et fiches de pièces.
-import { echap, dateFr, toast } from "./util.js?v=202612261842";
+import { echap, dateFr, toast } from "./util.js?v=202612261848";
 
 let chargement = null;
 function chargerJSZip() {
