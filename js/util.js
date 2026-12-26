@@ -64,3 +64,38 @@ export function confirmerSuppression(quoi, { verbe = "Supprimer" } = {}) {
     d.showModal();
   });
 }
+
+// Petite fenêtre de modification : renvoie les valeurs saisies, ou null si on annule.
+// champs : [{ name, label, type: "text" | "textarea" | "select" | "checkbox", value, options, pattern, placeholder, required }]
+export function fenetreModifier(titre, champs, { bouton = "Enregistrer" } = {}) {
+  return new Promise((ok) => {
+    const d = document.createElement("dialog");
+    d.className = "fenetre confirmer";
+    const champ = (c) => {
+      const v = c.value == null ? "" : c.value;
+      if (c.type === "select") return `<label>${echap(c.label)}<select name="${c.name}">${c.options.map((o) => `<option ${o === v ? "selected" : ""}>${echap(o)}</option>`).join("")}</select></label>`;
+      if (c.type === "textarea") return `<label>${echap(c.label)}<textarea name="${c.name}" rows="4">${echap(v)}</textarea></label>`;
+      if (c.type === "checkbox") return `<label class="bascule"><input type="checkbox" name="${c.name}" ${v ? "checked" : ""}> ${echap(c.label)}</label>`;
+      return `<label>${echap(c.label)}<input name="${c.name}" value="${echap(v)}" ${c.pattern ? `pattern="${c.pattern}"` : ""} ${c.placeholder ? `placeholder="${echap(c.placeholder)}"` : ""} ${c.required ? "required" : ""}></label>`;
+    };
+    d.innerHTML = `<form class="formulaire" method="dialog">
+      <h3>${echap(titre)}</h3>
+      ${champs.map(champ).join("")}
+      <div class="actions"><button class="bouton" type="button" data-non>Annuler</button><button class="bouton bouton--plein" type="submit">${echap(bouton)}</button></div>
+    </form>`;
+    const finir = (r) => { d.close(); d.remove(); ok(r); };
+    const f = d.querySelector("form");
+    f.onsubmit = (e) => {
+      e.preventDefault();
+      if (!f.reportValidity()) return;
+      const fd = new FormData(f), r = {};
+      champs.forEach((c) => { r[c.name] = c.type === "checkbox" ? fd.get(c.name) === "on" : String(fd.get(c.name) || "").trim(); });
+      finir(r);
+    };
+    d.querySelector("[data-non]").onclick = () => finir(null);
+    d.addEventListener("cancel", (e) => { e.preventDefault(); finir(null); });
+    const parent = [...document.querySelectorAll("dialog[open]")].pop() || document.body;
+    parent.appendChild(d);
+    d.showModal();
+  });
+}

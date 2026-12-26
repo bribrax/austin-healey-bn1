@@ -1,6 +1,6 @@
 // Archives : photos et PDF, rangés dans Firestore (pas besoin de Firebase Storage ni du forfait Blaze).
 // Les photos sont compressées dans le navigateur ; les PDF sont découpés en morceaux (voir db.js).
-import { echap, dateFr, toast, confirmerSuppression, prenom } from "./util.js";
+import { echap, dateFr, toast, confirmerSuppression, prenom, fenetreModifier } from "./util.js";
 import { zoneDepot, deposer } from "./depot.js";
 import { ouvrirImport } from "./import.js";
 
@@ -165,7 +165,7 @@ export async function vueArchives(vue, { db }) {
             <button class="bouton" id="btn-telecharger-pdf">Télécharger</button>
           </div>` : ""}
         <div class="actions">
-          ${connecte ? `<button class="bouton" id="btn-suppr-doc">Supprimer</button>` : ""}
+          ${connecte ? `<button class="bouton" id="btn-modif-doc">Modifier</button><button class="bouton" id="btn-suppr-doc">Supprimer</button>` : ""}
           <button class="bouton ${pdf ? "" : "bouton--plein"}" id="btn-fermer-doc">Fermer</button>
         </div>
       </div>`;
@@ -191,6 +191,21 @@ export async function vueArchives(vue, { db }) {
       fenDoc.querySelector("#btn-lire-pdf").onclick = () => ouvrirPdf(false);
       fenDoc.querySelector("#btn-telecharger-pdf").onclick = () => ouvrirPdf(true);
     }
+    const m = fenDoc.querySelector("#btn-modif-doc");
+    if (m) m.onclick = async () => {
+      const v = await fenetreModifier("Modifier le document", [
+        { name: "titre", label: "Titre", value: d.titre, required: true },
+        { name: "date", label: "Date du document", value: d.date || "", placeholder: "1954, 1954-06 ou 1954-06-12", pattern: "\\d{4}(-\\d{2}(-\\d{2})?)?" },
+        { name: "type", label: "Type", type: "select", options: TYPES, value: d.type },
+        { name: "description", label: "Description", type: "textarea", value: d.description || "" }
+      ]);
+      if (!v) return;
+      const avant = { titre: d.titre, date: d.date || "", type: d.type, description: d.description || "" };
+      try {
+        await db.modifierDoc("archives", d.id, v); fenDoc.close(); vueArchives(vue, { db });
+        toast("Document modifié", { annuler: async () => { await db.modifierDoc("archives", d.id, avant); toast("Modification annulée"); vueArchives(vue, { db }); } });
+      } catch (e) { alert(db.messageErreur(e)); }
+    };
     const s = fenDoc.querySelector("#btn-suppr-doc");
     if (s) s.onclick = async () => {
       if (!(await confirmerSuppression(`« ${d.titre} »`))) return;

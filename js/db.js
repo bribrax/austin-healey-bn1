@@ -124,3 +124,18 @@ export async function retirerEntrees(id, quands) {
 }
 
 export const remettrePiece = (id, data) => setDoc(doc(db, "pieces", id), data);
+
+/* Modifier une entrée d'historique (repérée par son horodatage) : l'état actuel suit la dernière entrée. */
+export async function modifierEntree(id, quand, valeurs) {
+  const r = doc(db, "pieces", id);
+  const s = await getDoc(r);
+  if (!s.exists()) return null;
+  const avant = s.data();
+  const historique = (avant.historique || []).map((h) => h.quand === quand ? { ...h, ...valeurs, modifieLe: new Date().toISOString(), modifiePar: signature() } : h);
+  const der = [...historique].sort((a, b) => b.quand.localeCompare(a.quand))[0];
+  const apres = { ...avant, etat: der.etat, date: der.date || "", note: der.note || "", historique };
+  await setDoc(r, apres);
+  return { avant, apres };
+}
+
+export const modifierDoc = (nom, id, data) => setDoc(doc(db, nom, id), { ...data, modifieLe: new Date().toISOString() }, { merge: true });

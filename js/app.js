@@ -2,7 +2,7 @@
 // Routes : #/  ·  #/zone/<id>  ·  #/section/<id>  ·  #/planche/<code>[/<n>]
 //          #/chronologie  ·  #/archives  ·  #/trophees
 
-import { echap, dateFr, quandFr, mouvementReduit, toast, confirmerSuppression, prenom } from "./util.js";
+import { echap, dateFr, quandFr, mouvementReduit, toast, confirmerSuppression, prenom, fenetreModifier } from "./util.js";
 import { vueChronologie } from "./chrono.js";
 import { vueArchives } from "./archives.js";
 import { vueTrophees } from "./trophees.js";
@@ -377,7 +377,7 @@ function remplirFiche(el, p, opts = {}) {
         <label>État
           <select name="etat">${ETATS.map((e) => `<option ${e === (d.etat || "À vérifier") ? "selected" : ""}>${echap(e)}</option>`).join("")}</select>
         </label>
-        <label>Date de l'intervention <input type="date" name="date" value="${echap(d.date || "")}"></label>
+        <label>Date de l'intervention <input name="date" value="${echap(d.date || "")}" placeholder="1989, 1989-09 ou 1989-09-11" pattern="\\d{4}(-\\d{2}(-\\d{2})?)?"></label>
         <label>Note <textarea name="note" rows="3" placeholder="Ex. : pièce changée, fournisseur, garage…">${echap(d.note || "")}</textarea></label>
         <button class="bouton bouton--plein" type="submit">Enregistrer la modification</button>
       </form>` : `<p class="info">${db ? "Connexion nécessaire pour modifier cette fiche." : "Mode lecture : la connexion n'est pas disponible."}</p>`}
@@ -387,7 +387,7 @@ function remplirFiche(el, p, opts = {}) {
         <div class="entree">
           <div class="mono">${echap(quandFr(h.quand))}${h.par ? " · " + echap(prenom(h.par)) : ""}${h.groupe > 1 ? ` · modification groupée (${h.groupe} pièces)` : ""}</div>
           <div>État : ${echap(h.etat)}${h.date ? " · intervention le " + echap(dateFr(h.date)) : ""}${h.note ? " · " + echap(h.note) : ""}</div>
-          ${editable ? `<button class="lien-discret entree__retirer" data-retirer="${echap(h.quand)}">Retirer cette modification</button>` : ""}
+          ${editable ? `<div class="entree__actions"><button class="lien-discret entree__retirer" data-modifier="${echap(h.quand)}">Modifier</button><button class="lien-discret entree__retirer" data-retirer="${echap(h.quand)}">Retirer</button></div>` : ""}${h.modifieLe ? `<div class="mono entree__modif">Modifiée le ${echap(quandFr(h.modifieLe))}${h.modifiePar ? " par " + echap(prenom(h.modifiePar)) : ""}</div>` : ""}
         </div>`).join("") : `<p>Aucune modification pour l'instant.</p>`}
       ${editable && hist.length > 1 ? `<button class="lien-discret entree__retirer" data-effacer>Effacer toute la fiche</button>` : ""}
     </div>`;
@@ -410,6 +410,32 @@ function remplirFiche(el, p, opts = {}) {
   el.querySelectorAll("[data-retirer]").forEach((b) => b.onclick = () => {
     const h = hist.find((x) => x.quand === b.dataset.retirer);
     retirer(new Set([b.dataset.retirer]), `la modification « ${h.etat}${h.date ? ", " + dateFr(h.date) : ""} »`);
+  });
+  el.querySelectorAll("[data-modifier]").forEach((b) => b.onclick = async () => {
+    const h = hist.find((x) => x.quand === b.dataset.modifier);
+    // les autres pièces de la même modification groupée
+    const groupe = Object.keys(etats).filter((id) => (etats[id].historique || []).some((x) => x.quand === h.quand));
+    const v = await fenetreModifier("Modifier cette entrée", [
+      { name: "etat", label: "État", type: "select", options: ETATS, value: h.etat },
+      { name: "date", label: "Date de l'intervention", value: h.date || "", placeholder: "1989, 1989-09 ou 1989-09-11", pattern: "\\d{4}(-\\d{2}(-\\d{2})?)?" },
+      { name: "note", label: "Note", type: "textarea", value: h.note || "" },
+      ...(groupe.length > 1 ? [{ name: "toutes", label: `Appliquer aux ${groupe.length} pièces de cette modification groupée`, type: "checkbox", value: true }] : [])
+    ]);
+    if (!v) return;
+    const ids = v.toutes ? groupe : [p.id];
+    const valeurs = { etat: v.etat, date: v.date, note: v.note };
+    const avants = [];
+    try {
+      for (const id of ids) {
+        const r = await db.modifierEntree(id, h.quand, valeurs);
+        if (r) { avants.push([id, r.avant]); etats[id] = r.apres; }
+      }
+      remplirFiche(el, p, opts); if (opts.apres) opts.apres();
+      toast(ids.length > 1 ? `Entrée modifiée sur ${ids.length} pièces` : "Entrée modifiée", { annuler: async () => {
+        for (const [id, avant] of avants) { await db.remettrePiece(id, avant); etats[id] = avant; }
+        toast("Modification annulée"); remplirFiche(el, p, opts); if (opts.apres) opts.apres();
+      } });
+    } catch (err) { alert(db.messageErreur(err)); }
   });
   const effacer = el.querySelector("[data-effacer]");
   if (effacer) effacer.onclick = () => retirer(new Set(hist.map((h) => h.quand)), "toutes les modifications de cette pièce");

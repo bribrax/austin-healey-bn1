@@ -1,5 +1,5 @@
 // Chronologie : repères fixes tirés du Parts List + événements ajoutés par les éditeurs.
-import { echap, dateFr, toast, confirmerSuppression, prenom } from "./util.js";
+import { echap, dateFr, toast, confirmerSuppression, prenom, fenetreModifier } from "./util.js";
 
 export const REPERES = [
   { date: "1953-05", titre: "Début de production des BN1", texte: "La série commence au châssis 138031 pour la conduite à gauche (BN.1L).", source: "Parts List, Vehicle Data", fixe: true },
@@ -31,7 +31,7 @@ export async function vueChronologie(vue, { db }) {
               <strong>${echap(e.titre)}</strong>
               ${e.texte ? `<p>${echap(e.texte)}</p>` : ""}
               <span class="frise__meta mono">${e.fixe ? "Repère · " + echap(e.source) : (e.source ? echap(e.source) + " · " : "") + "Ajouté par " + echap(prenom(e.par) || "—")}</span>
-              ${!e.fixe && connecte ? `<button class="lien-discret" data-suppr="${e.id}">Supprimer</button>` : ""}
+              ${!e.fixe && connecte ? `<span class="frise__actions"><button class="lien-discret" data-modif="${e.id}">Modifier</button><button class="lien-discret" data-suppr="${e.id}">Supprimer</button></span>` : ""}
             </div>
           </li>`).join("")}
       </ol>
@@ -61,6 +61,22 @@ export async function vueChronologie(vue, { db }) {
       vueChronologie(vue, { db });
     } catch (e) { alert(db.messageErreur(e)); bouton.disabled = false; }
   };
+
+  vue.querySelectorAll("[data-modif]").forEach((b) => b.onclick = async () => {
+    const ev = evenements.find((x) => x.id === b.dataset.modif);
+    const v = await fenetreModifier("Modifier l'événement", [
+      { name: "date", label: "Date (année, mois ou jour)", value: ev.date, required: true, placeholder: "1954, 1954-06 ou 1954-06-12", pattern: "\\d{4}(-\\d{2}(-\\d{2})?)?" },
+      { name: "titre", label: "Titre", value: ev.titre, required: true },
+      { name: "texte", label: "Récit", type: "textarea", value: ev.texte || "" },
+      { name: "source", label: "Source", value: ev.source || "" }
+    ]);
+    if (!v) return;
+    const avant = { ...ev };
+    try {
+      await db.modifierDoc("chronologie", ev.id, v); vueChronologie(vue, { db });
+      toast("Événement modifié", { annuler: async () => { await db.restaurer("chronologie", avant); toast("Modification annulée"); vueChronologie(vue, { db }); } });
+    } catch (e) { alert(db.messageErreur(e)); }
+  });
 
   vue.querySelectorAll("[data-suppr]").forEach((b) => b.onclick = async () => {
     const ev = evenements.find((x) => x.id === b.dataset.suppr);
